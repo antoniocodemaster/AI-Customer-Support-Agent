@@ -1,6 +1,6 @@
 # AI Customer Support Agent — Proof of Concept
 
-> **Temporary README.** This describes the plan for the POC before any code exists. Update it as the project is built.
+> **Proof of concept.** Scaffolded; not production-ready.
 
 ## What this project is
 
@@ -86,7 +86,7 @@ A script (`npm run ingest`) reads Markdown files from `server/knowledge/`, split
 
 Prisma has no native `vector` type, so the column is declared as `Unsupported("vector(768)")`. Similarity queries use `prisma.$queryRaw` with pgvector's cosine distance operator (`<=>`).
 
-## Planned folder structure
+## Folder structure
 
 ```
 ai-customer-support-agent/
@@ -139,19 +139,37 @@ ollama pull nomic-embed-text
 
 `gpt-oss:20b` needs about 16 GB of memory to run comfortably.
 
-## Getting started (once the code exists)
+## Getting started
+
+1. Start Postgres with pgvector:
 
 ```bash
 docker compose up -d
 ```
 
+2. Set up the server (first time only), then start it on http://localhost:3001:
+
 ```bash
-cd server && npm install && npx prisma migrate dev && npx prisma db seed && npm run ingest && npm run dev
+cd server && cp -n .env.example .env; npm install && npx prisma migrate dev && npx prisma db seed
 ```
+
+```bash
+cd server && npm run ingest
+```
+
+```bash
+cd server && npm run dev
+```
+
+`npm run ingest` needs Ollama running with `nomic-embed-text` pulled. Run it again whenever you change a file in `server/knowledge/`.
+
+3. Start the chat UI on http://localhost:5173 (it proxies `/api` to the server):
 
 ```bash
 cd client && npm install && npm run dev
 ```
+
+Try: "Where is my order ORD-1001?", "What's your return policy for headphones?", "I want to talk to a person."
 
 ## Cost
 

@@ -1,0 +1,57 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  messages  Message[]
+  tickets   Ticket[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user" | "assistant"
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Order {
+  id            String   @id // e.g. "ORD-1001"
+  customerEmail String
+  status        String // "processing" | "shipped" | "delivered" | "cancelled"
+  items         Json
+  total         Decimal  @db.Decimal(10, 2)
+  carrier       String?
+  trackingCode  String?
+  updatedAt     DateTime @updatedAt
+}
+
+model Ticket {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reason         String
+  status         String       @default("open")
+  createdAt      DateTime     @default(now())
+}
+
+// Embedding size must match EMBEDDING_DIMENSIONS (768 for nomic-embed-text).
+model DocumentChunk {
+  id        String                      @id @default(cuid())
+  source    String
+  content   String
+  embedding Unsupported("vector(768)")?
+  createdAt DateTime                    @default(now())
+}

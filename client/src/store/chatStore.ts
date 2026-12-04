@@ -1,0 +1,62 @@
+import { create } from "zustand";
+import { getConversation, sendMessage, type ChatMessage } from "../api/chat";
+
+const STORAGE_KEY = "support-agent:conversationId";
+
+type DisplayMessage = ChatMessage & { toolsUsed?: string[]; ticketId?: string };
+
+type ChatState = {
+  conversationId?: string;
+  messages: DisplayMessage[];
+  isSending: boolean;
+  error?: string;
+  send: (text: string) => Promise<void>;
+  restore: () => Promise<void>;
+  reset: () => void;
+};
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  conversationId: localStorage.getItem(STORAGE_KEY) ?? undefined,
+  messages: [],
+  isSending: false,
+
+  send: async (text) => {
+    const optimistic: DisplayMessage = {
+      id: `local-${Date.now()}`,
+      role: "user",
+      content: text,
+      createdAt: new Date().toISOString(),
+    };
+    set((s) => ({ messages: [...s.messages, optimistic], isSending: true, error: undefined }));
+
+    try {
+      const res = await sendMessage(text, get().conversationId);
+      localStorage.setItem(STORAGE_KEY, res.conversationId);
+      set((s) => ({
+        conversationId: res.conversationId,
+        messages: [...s.messages, { ...res.message, toolsUsed: res.toolsUsed, ticketId: res.ticketId }],
+      }));
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+    } finally {
+      set({ isSending: false });
+    }
+  },
+
+  restore: async () => {
+    const id = get().conversationId;
+    if (!id) return;
+    try {
+      const conversation = await getConversation(id);
+      set({ messages: conversation.messages });
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+      set({ conversationId: undefined, messages: [] });
+    }
+  },
+
+  reset: () => {
+    localStorage.removeItem(STORAGE_KEY);
+    set({ conversationId: undefined, messages: [], error: undefined });
+  },
+}));
