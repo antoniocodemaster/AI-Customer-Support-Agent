@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useChatStore } from "../../store/chatStore";
+import { MarkdownMessage } from "../shared/MarkdownMessage";
 
 export const MessageList = () => {
   const messages = useChatStore((s) => s.messages);
@@ -29,13 +30,13 @@ export const MessageList = () => {
         >
           <div
             className={
-              "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm " +
+              "max-w-[80%] rounded-2xl px-4 py-2 text-sm " +
               (m.role === "user"
-                ? "bg-indigo-600 text-white"
+                ? "whitespace-pre-wrap bg-indigo-600 text-white"
                 : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200")
             }
           >
-            {m.content}
+            {m.role === "user" ? m.content : <MarkdownMessage content={m.content} />}
             {m.toolsUsed && m.toolsUsed.length > 0 && (
               <div className="mt-2 text-xs text-slate-400">
                 Tools: {m.toolsUsed.join(", ")}

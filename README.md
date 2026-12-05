@@ -14,7 +14,19 @@ A customer chats with the agent about a fictional electronics store, *Acme Gadge
 
 The agent loop is written from scratch rather than taken from an agent framework, so every step (prompting, tool calling, validation, limits) is visible in the code.
 
-<!-- Screenshots / demo GIF coming soon -->
+## Demo
+
+**Customer chat.** Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record. The tools it used are shown under each reply.
+
+<p align="center">
+  <img src="docs/screenshots/chat-order-status.png" alt="Customer chat: the agent looks up order ORD-1001 with the get_order_status tool and replies with a UPS tracking link built from the order record" width="520">
+</p>
+
+**Company admin panel** (`/admin`). Staff can review conversations, work the ticket queue, and see the same orders the agent reads.
+
+<p align="center">
+  <img src="docs/screenshots/admin-orders.webp" alt="Admin panel Orders page listing four orders with customer, items, total, status and tracking" width="900">
+</p>
 
 ---
 
@@ -98,7 +110,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 
 | Area | Technologies |
 |---|---|
-| **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand |
+| **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama, `gpt-oss:20b` (chat + tool calling), `nomic-embed-text` (embeddings), `openai` SDK (OpenAI-compatible API) |
@@ -183,7 +195,7 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 ├── client/                  React app: customer chat and admin panel
 │   └── src/
 │       ├── pages/           Route-level pages, by feature (chat/, admin/)
-│       ├── components/      Components, by feature (chat/, admin/)
+│       ├── components/      Components, by feature (chat/, admin/, shared/)
 │       ├── store/           Zustand stores (chat, admin)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       └── utils/           Formatting helpers

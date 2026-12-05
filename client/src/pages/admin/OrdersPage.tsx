@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAdminStore } from "../../store/adminStore";
-import { formatDateTime } from "../../utils/format";
+import { formatCurrency, formatDateTime } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
 
 export const OrdersPage = () => {
@@ -35,7 +35,7 @@ export const OrdersPage = () => {
                 <td className="px-4 py-3 text-slate-600">
                   {o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">${o.total}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(o.total)}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={o.status} />
                 </td>

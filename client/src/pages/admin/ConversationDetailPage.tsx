@@ -4,6 +4,7 @@ import { useAdminStore } from "../../store/adminStore";
 import { formatDateTime } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
 import { TicketStatusButton } from "../../components/admin/TicketStatusButton";
+import { MarkdownMessage } from "../../components/shared/MarkdownMessage";
 
 export const ConversationDetailPage = () => {
   const { id } = useParams();
@@ -53,11 +54,11 @@ export const ConversationDetailPage = () => {
               <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div
                   className={
-                    "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm " +
-                    (m.role === "user" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800")
+                    "max-w-[80%] rounded-2xl px-4 py-2 text-sm " +
+                    (m.role === "user" ? "whitespace-pre-wrap bg-indigo-600 text-white" : "bg-slate-100 text-slate-800")
                   }
                 >
-                  {m.content}
+                  {m.role === "user" ? m.content : <MarkdownMessage content={m.content} />}
                   <div className={"mt-1 text-[11px] " + (m.role === "user" ? "text-indigo-200" : "text-slate-400")}>
                     {m.role === "user" ? "Customer" : "Agent"} · {formatDateTime(m.createdAt)}
                   </div>
