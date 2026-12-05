@@ -1,17 +1,23 @@
-import { useEffect } from "react";
-import { ChatWindow } from "./components/ChatWindow";
-import { useChatStore } from "./store/chatStore";
+import { Route, Routes } from "react-router";
+import { AdminLayout } from "./components/admin/AdminLayout";
+import { ConversationDetailPage } from "./pages/admin/ConversationDetailPage";
+import { ConversationsPage } from "./pages/admin/ConversationsPage";
+import { OrdersPage } from "./pages/admin/OrdersPage";
+import { OverviewPage } from "./pages/admin/OverviewPage";
+import { TicketsPage } from "./pages/admin/TicketsPage";
+import { ChatPage } from "./pages/chat/ChatPage";
 
 export const App = () => {
-  const restore = useChatStore((s) => s.restore);
-
-  useEffect(() => {
-    void restore();
-  }, [restore]);
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <ChatWindow />
-    </main>
+    <Routes>
+      <Route path="/" element={<ChatPage />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="conversations" element={<ConversationsPage />} />
+        <Route path="conversations/:id" element={<ConversationDetailPage />} />
+        <Route path="tickets" element={<TicketsPage />} />
+        <Route path="orders" element={<OrdersPage />} />
+      </Route>
+    </Routes>
   );
 };

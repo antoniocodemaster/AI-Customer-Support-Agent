@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import { config } from "./config";
+import { adminRouter } from "./routes/admin";
 import { chatRouter } from "./routes/chat";
 
 const app = express();
@@ -12,6 +13,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", chatRouter);
+app.use("/api/admin", adminRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   console.error(err);

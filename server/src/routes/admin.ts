@@ -1,0 +1,116 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../db";
+
+// Company admin API. No authentication yet: this POC runs locally only.
+// Real auth must be added before any deployment (see README roadmap).
+// Express 5 forwards rejected promises to the error handler, so no try/catch here.
+export const adminRouter = Router();
+
+const LIST_LIMIT = 100;
+const ticketStatus = z.enum(["open", "resolved"]);
+
+adminRouter.get("/stats", async (_req, res) => {
+  const [conversations, messages, openTickets, tickets, orders] = await Promise.all([
+    prisma.conversation.count(),
+    prisma.message.count(),
+    prisma.ticket.count({ where: { status: "open" } }),
+    prisma.ticket.count(),
+    prisma.order.count(),
+  ]);
+  res.json({ conversations, messages, openTickets, tickets, orders });
+});
+
+adminRouter.get("/conversations", async (_req, res) => {
+  const conversations = await prisma.conversation.findMany({
+    orderBy: { createdAt: "desc" },
+    take: LIST_LIMIT,
+    include: {
+      messages: { orderBy: { createdAt: "desc" }, take: 1 },
+      tickets: { select: { status: true } },
+      _count: { select: { messages: true } },
+    },
+  });
+
+  res.json(
+    conversations.map((c) => ({
+      id: c.id,
+      createdAt: c.createdAt,
+      messageCount: c._count.messages,
+      lastMessage: c.messages[0]
+        ? { role: c.messages[0].role, content: c.messages[0].content, createdAt: c.messages[0].createdAt }
+        : null,
+      openTickets: c.tickets.filter((t) => t.status === "open").length,
+    })),
+  );
+});
+
+adminRouter.get("/conversations/:id", async (req, res) => {
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: req.params.id },
+    include: {
+      messages: { orderBy: { createdAt: "asc" } },
+      tickets: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found" });
+    return;
+  }
+  res.json(conversation);
+});
+
+adminRouter.get("/tickets", async (req, res) => {
+  const status = req.query.status === undefined ? undefined : ticketStatus.safeParse(req.query.status);
+  if (status && !status.success) {
+    res.status(400).json({ error: "status must be 'open' or 'resolved'" });
+    return;
+  }
+
+  const tickets = await prisma.ticket.findMany({
+    where: status ? { status: status.data } : {},
+    orderBy: { createdAt: "desc" },
+    take: LIST_LIMIT,
+    include: {
+      // The customer's first message gives context for the escalation.
+      conversation: {
+        select: { messages: { where: { role: "user" }, orderBy: { createdAt: "asc" }, take: 1 } },
+      },
+    },
+  });
+
+  res.json(
+    tickets.map((t) => ({
+      id: t.id,
+      conversationId: t.conversationId,
+      reason: t.reason,
+      status: t.status,
+      createdAt: t.createdAt,
+      firstCustomerMessage: t.conversation.messages[0]?.content ?? null,
+    })),
+  );
+});
+
+const ticketUpdate = z.object({ status: ticketStatus });
+
+adminRouter.patch("/tickets/:id", async (req, res) => {
+  const parsed = ticketUpdate.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const existing = await prisma.ticket.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  const ticket = await prisma.ticket.update({ where: { id: req.params.id }, data: { status: parsed.data.status } });
+  res.json(ticket);
+});
+
+adminRouter.get("/orders", async (_req, res) => {
+  const orders = await prisma.order.findMany({ orderBy: { id: "asc" }, take: LIST_LIMIT });
+  res.json(orders.map((o) => ({ ...o, total: o.total.toString() })));
+});

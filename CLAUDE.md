@@ -21,7 +21,9 @@ Portfolio proof of concept: an AI customer support agent (React chat UI → Expr
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
 - `server/knowledge/`: Markdown documents embedded by `npm run ingest`
-- `client/src/store/chatStore.ts`: Zustand store that holds all chat state
+- `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel)
+- `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). No auth yet: local use only
+- `client/CLAUDE.md`: React standards and the client folder structure
 
 ## Standards
 
@@ -38,7 +40,7 @@ Portfolio proof of concept: an AI customer support agent (React chat UI → Expr
 ```bash
 docker compose up -d                 # Postgres + pgvector
 cd server && npm run dev             # API on :3001
-cd client && npm run dev             # UI on :5173 (proxies /api)
+cd client && npm run dev             # chat on :5173, admin on :5173/admin (proxies /api)
 cd server && npm run ingest          # re-embed server/knowledge/
 cd server && npx prisma migrate dev  # after schema changes
 ```

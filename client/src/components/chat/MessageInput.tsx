@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useChatStore } from "../store/chatStore";
+import { useChatStore } from "../../store/chatStore";
 
 export const MessageInput = () => {
   const [text, setText] = useState("");
@@ -15,7 +15,10 @@ export const MessageInput = () => {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex gap-2 border-t border-slate-200 bg-white p-3">
+    <form
+      onSubmit={onSubmit}
+      className="flex gap-2 border-t border-slate-200 bg-white p-3"
+    >
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}

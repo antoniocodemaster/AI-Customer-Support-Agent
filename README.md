@@ -23,6 +23,7 @@ The agent loop is written from scratch rather than taken from an agent framework
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
+- **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
 - **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
 - **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
@@ -38,12 +39,13 @@ flowchart LR
     Tools -- "embed query" --> EMB["Ollama<br/>nomic-embed-text"]
     Tools -- "vector search · orders · tickets" --> DB[("PostgreSQL<br/>+ pgvector")]
     API -- "conversation history" --> DB
+    Admin["Admin panel<br/>(/admin)"] -- "/api/admin" --> API
 ```
 
 | Layer | Responsibility |
 |---|---|
-| **Client** | Chat interface, optimistic updates, conversation persistence across reloads |
-| **API** | Request validation, conversation storage, error handling |
+| **Client** | Customer chat (`/`) with optimistic updates and persistence across reloads; company admin panel (`/admin`) |
+| **API** | Chat and admin endpoints, request validation, conversation storage, error handling |
 | **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
 | **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
 | **Data** | Conversations, messages, orders, tickets and document embeddings in one Postgres database |
@@ -96,7 +98,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 
 | Area | Technologies |
 |---|---|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Zustand |
+| **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama, `gpt-oss:20b` (chat + tool calling), `nomic-embed-text` (embeddings), `openai` SDK (OpenAI-compatible API) |
@@ -157,6 +159,10 @@ cd client && npm install && npm run dev
 
 Each reply shows which tools the agent used.
 
+Then open the company admin panel at **http://localhost:5173/admin** to see the conversation, the ticket it opened, and the orders. Resolve the ticket from the Tickets page.
+
+> The admin panel has no login yet. It is meant for local use only; authentication is on the roadmap and must come before any deployment.
+
 ## Configuration
 
 All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
@@ -174,11 +180,13 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 ## Project structure
 
 ```
-├── client/                  React chat UI
+├── client/                  React app: customer chat and admin panel
 │   └── src/
-│       ├── components/      ChatWindow, MessageList, MessageInput
-│       ├── store/           Zustand chat store
-│       └── api/             Typed API client
+│       ├── pages/           Route-level pages, by feature (chat/, admin/)
+│       ├── components/      Components, by feature (chat/, admin/)
+│       ├── store/           Zustand stores (chat, admin)
+│       ├── api/             Typed API clients and the shared fetch helper
+│       └── utils/           Formatting helpers
 ├── server/                  Express API
 │   ├── prisma/              Schema, migrations, seed data
 │   ├── knowledge/           Help-center documents (RAG source)
@@ -198,8 +206,8 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 - [ ] Automated tests for tools, the agent loop and the API
 - [ ] Persist tool calls for observability and a conversation inspector
 - [ ] Hybrid search (vector + full-text) and an HNSW index
-- [ ] Human-agent dashboard to view and resolve escalated tickets
-- [ ] Authentication and per-customer order access
+- [ ] Authentication: staff login for the admin panel, per-customer order access in the chat
+- [ ] Human agents replying to customers from the admin panel
 - [ ] Deployment with a hosted model provider
 
 ## Author

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useChatStore } from "../store/chatStore";
+import { useChatStore } from "../../store/chatStore";
 
 export const MessageList = () => {
   const messages = useChatStore((s) => s.messages);
@@ -21,18 +21,31 @@ export const MessageList = () => {
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4">
       {messages.map((m) => (
-        <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+        <div
+          key={m.id}
+          className={
+            m.role === "user" ? "flex justify-end" : "flex justify-start"
+          }
+        >
           <div
             className={
               "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm " +
-              (m.role === "user" ? "bg-indigo-600 text-white" : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200")
+              (m.role === "user"
+                ? "bg-indigo-600 text-white"
+                : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200")
             }
           >
             {m.content}
             {m.toolsUsed && m.toolsUsed.length > 0 && (
-              <div className="mt-2 text-xs text-slate-400">Tools: {m.toolsUsed.join(", ")}</div>
+              <div className="mt-2 text-xs text-slate-400">
+                Tools: {m.toolsUsed.join(", ")}
+              </div>
             )}
-            {m.ticketId && <div className="mt-1 text-xs font-medium text-amber-600">Ticket: {m.ticketId}</div>}
+            {m.ticketId && (
+              <div className="mt-1 text-xs font-medium text-amber-600">
+                Ticket: {m.ticketId}
+              </div>
+            )}
           </div>
         </div>
       ))}

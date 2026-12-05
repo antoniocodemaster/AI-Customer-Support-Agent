@@ -1,3 +1,5 @@
+import { request } from "./http";
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
@@ -12,20 +14,13 @@ export type ChatResponse = {
   ticketId?: string;
 };
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
-  return body as T;
-}
-
-export function sendMessage(message: string, conversationId?: string) {
-  return request<ChatResponse>("/api/chat", {
+export const sendMessage = (message: string, conversationId?: string) =>
+  request<ChatResponse>("/api/chat", {
     method: "POST",
     body: JSON.stringify({ message, conversationId }),
   });
-}
 
-export function getConversation(id: string) {
-  return request<{ id: string; messages: ChatMessage[] }>(`/api/conversations/${id}`);
-}
+export const getConversation = (id: string) =>
+  request<{ id: string; messages: ChatMessage[] }>(
+    `/api/conversations/${encodeURIComponent(id)}`,
+  );
