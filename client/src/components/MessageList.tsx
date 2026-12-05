@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useChatStore } from "../store/chatStore";
 
-export function MessageList() {
+export const MessageList = () => {
   const messages = useChatStore((s) => s.messages);
   const isSending = useChatStore((s) => s.isSending);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -46,4 +46,4 @@ export function MessageList() {
       <div ref={bottomRef} />
     </div>
   );
-}
+};

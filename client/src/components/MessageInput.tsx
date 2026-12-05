@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useChatStore } from "../store/chatStore";
 
-export function MessageInput() {
+export const MessageInput = () => {
   const [text, setText] = useState("");
   const send = useChatStore((s) => s.send);
   const isSending = useChatStore((s) => s.isSending);
@@ -32,4 +32,4 @@ export function MessageInput() {
       </button>
     </form>
   );
-}
+};

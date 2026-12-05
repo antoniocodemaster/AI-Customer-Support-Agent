@@ -2,7 +2,7 @@ import { useChatStore } from "../store/chatStore";
 import { MessageInput } from "./MessageInput";
 import { MessageList } from "./MessageList";
 
-export function ChatWindow() {
+export const ChatWindow = () => {
   const error = useChatStore((s) => s.error);
   const reset = useChatStore((s) => s.reset);
 
@@ -22,4 +22,4 @@ export function ChatWindow() {
       <MessageInput />
     </div>
   );
-}
+};

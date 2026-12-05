@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { ChatWindow } from "./components/ChatWindow";
 import { useChatStore } from "./store/chatStore";
 
-export default function App() {
+export const App = () => {
   const restore = useChatStore((s) => s.restore);
 
   useEffect(() => {
@@ -14,4 +14,4 @@ export default function App() {
       <ChatWindow />
     </main>
   );
-}
+};
