@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm ci *)",
+      "Bash(npm run dev *)",
+      "Bash(npm start *)",
+      "Bash(npm run start *)",
+      "Bash(npm run ingest *)",
+      "Bash(npm run db:migrate *)",
+      "Bash(npm run db:seed *)",
+      "Bash(npx prisma migrate *)",
+      "Bash(npx prisma db *)",
+      "Bash(npx prisma generate *)",
+      "Bash(npx tsx *)",
+
+      "Bash(docker compose *)",
+      "Bash(docker run *)",
+      "Bash(docker start *)",
+      "Bash(docker stop *)",
+
+      "Bash(ollama pull *)",
+      "Bash(ollama run *)",
+      "Bash(ollama rm *)",
+      "Bash(ollama serve *)",
+
+      "Bash(brew install *)"
+    ]
+  }
+}

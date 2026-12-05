@@ -1,0 +1,51 @@
+# Project Context
+
+## About This Project
+
+Portfolio proof of concept: an AI customer support agent (React chat UI → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run: no paid APIs. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
+
+## Working With Me
+
+- I own every decision in this codebase. Before making a change, explain what you're about to do and why, including the tradeoffs and the concepts behind it, not just the fix.
+- **I run these commands myself.** Give me the command in a code block and explain it; don't run it:
+  - starting or stopping services: `npm run dev`, `docker compose ...`, `ollama serve`
+  - installing or downloading: `npm install`, `ollama pull`, `brew install`
+  - changing the database: `prisma migrate`, `db seed`, `npm run ingest`
+  - git: `git add`, `git commit`, `git push`
+- **You may run** read-only checks and type-checks without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client).
+- These rules are also enforced by deny rules in `.claude/settings.json`.
+
+## Key Directories
+
+- `server/src/agent/`: the agent harness (loop in `runAgent.ts`, tool definitions and validation in `tools.ts`, system prompt)
+- `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
+- `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
+- `server/knowledge/`: Markdown documents embedded by `npm run ingest`
+- `client/src/store/chatStore.ts`: Zustand store that holds all chat state
+
+## Standards
+
+- Strict TypeScript everywhere. No `any` without a comment saying why.
+- Keep the agent loop hand-written. Don't add agent frameworks (LangChain etc.).
+- Model output is untrusted: validate every tool's arguments with zod before running it.
+- LLM provider, models and limits come from env vars only (`server/.env`). Never hardcode them, and never commit `.env`.
+- Vector queries use parameterized `$queryRaw` / `$executeRaw`. Never build SQL with string concatenation.
+- Client state goes in Zustand, styling in Tailwind classes.
+- When behavior or setup changes, update the README in the same change.
+
+## Common Commands (I run these)
+
+```bash
+docker compose up -d                 # Postgres + pgvector
+cd server && npm run dev             # API on :3001
+cd client && npm run dev             # UI on :5173 (proxies /api)
+cd server && npm run ingest          # re-embed server/knowledge/
+cd server && npx prisma migrate dev  # after schema changes
+```
+
+## Gotchas
+
+- Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. Changing the model means a migration and a new ingest.
+- Prisma is pinned to v6 on purpose. Prisma has no `vector` type, so the column is `Unsupported(...)` and queried with raw SQL.
+- Ollama runs natively on the Mac, not in Docker, so it can use the GPU.
+- `gpt-oss:20b` thinks before answering: replies take seconds, and the first one is slower while the model loads.

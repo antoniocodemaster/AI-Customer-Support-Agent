@@ -1,133 +1,113 @@
-# AI Customer Support Agent — Proof of Concept
+# AI Customer Support Agent
 
-> **Proof of concept.** Scaffolded; not production-ready.
+**A tool-using AI support agent with retrieval-augmented generation (RAG), built end to end in TypeScript and running entirely on local models.**
 
-## What this project is
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-000000?logo=ollama&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-A minimal, local-only AI customer support agent. A customer types a question into a chat window; the agent answers from the company's knowledge base (FAQs, policies, docs), looks up data such as order status, and hands the conversation to a human when it can't help.
+A customer chats with the agent about a fictional electronics store, *Acme Gadgets*. The agent decides on its own when to **search the help center**, **look up an order in the database**, or **hand the conversation to a human**, and answers only from what those tools return.
 
-The goal is the **smallest working version** of that loop, built so it **costs nothing to run**: the language model runs locally through Ollama, so no paid API is called during development.
+The agent loop is written from scratch rather than taken from an agent framework, so every step (prompting, tool calling, validation, limits) is visible in the code.
 
-### What the POC does
+<!-- Screenshots / demo GIF coming soon -->
 
-1. **Chat UI:** a single page where the customer talks to the agent.
-2. **Answers from the knowledge base (RAG):** support documents are split into chunks, embedded and stored in PostgreSQL with pgvector. For each question, the most relevant chunks are retrieved and given to the model as context.
-3. **Tool use:** the model can call a small set of backend functions:
-   - `search_knowledge_base(query)`: semantic search over the docs
-   - `get_order_status(orderId)`: reads a seeded `orders` table
-   - `escalate_to_human(reason)`: creates a support ticket and tells the customer a person will follow up
-4. **Conversation history:** conversations and messages are saved in Postgres.
+---
 
-### Out of scope for the POC
+## Highlights
 
-Authentication, multi-tenant support, an admin dashboard, real ticketing integrations (Zendesk, etc.), streaming polish, evaluation suites and production deployment.
+- **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
+- **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
+- **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
+- **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
+- **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
+- **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
 
-## Stack
+## Architecture
 
-### Frontend
+```mermaid
+flowchart LR
+    UI["React chat UI<br/>(Vite · Tailwind · Zustand)"] -- "POST /api/chat" --> API["Express API<br/>(TypeScript)"]
+    API --> Agent["Agent harness<br/>(tool-calling loop)"]
+    Agent -- "chat + tool definitions" --> LLM["Ollama<br/>gpt-oss:20b"]
+    Agent --> Tools["Tools"]
+    Tools -- "embed query" --> EMB["Ollama<br/>nomic-embed-text"]
+    Tools -- "vector search · orders · tickets" --> DB[("PostgreSQL<br/>+ pgvector")]
+    API -- "conversation history" --> DB
+```
 
-| Technology | Role |
+| Layer | Responsibility |
 |---|---|
-| **React** | UI library for the chat interface |
-| **TypeScript** | Type safety across the client |
-| **Vite** | Dev server and build tool |
-| **Tailwind CSS** | Styling |
-| **Zustand** | Client state (current conversation, messages, loading state) |
+| **Client** | Chat interface, optimistic updates, conversation persistence across reloads |
+| **API** | Request validation, conversation storage, error handling |
+| **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
+| **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
+| **Data** | Conversations, messages, orders, tickets and document embeddings in one Postgres database |
 
-### Backend
+## How the agent works
 
-| Technology | Role |
+```mermaid
+sequenceDiagram
+    participant C as Customer
+    participant H as Agent harness
+    participant M as LLM (gpt-oss:20b)
+    participant T as Tools
+    C->>H: "Can I return headphones I opened?"
+    H->>M: system prompt + history + tool definitions
+    M-->>H: call search_knowledge_base("return opened headphones")
+    H->>T: validate arguments (zod), run tool
+    T-->>H: top matching chunks from returns.md
+    H->>M: tool result
+    M-->>H: final answer grounded in the policy
+    H-->>C: "Opened headphones can only be returned if defective..."
+```
+
+1. The harness sends the model the system prompt, the recent conversation and the available tools.
+2. If the model requests tools, the harness validates each call's arguments against a schema, runs it, and sends the result back.
+3. The loop repeats until the model answers in text. On the last allowed round, tools are withheld so the model must answer.
+4. Tool errors (bad arguments, failed queries) go back to the model as results, so it can recover or apologize instead of the request failing.
+
+Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server/src/agent/tools.ts) · [`systemPrompt.ts`](server/src/agent/systemPrompt.ts)
+
+## RAG pipeline
+
+**Ingestion** (`npm run ingest`): Markdown documents → split into paragraph-aligned chunks of up to 1,000 characters → embedded with `nomic-embed-text` (768 dimensions) → stored in a `vector(768)` column.
+
+**Retrieval** (per question): the question is embedded with the same model, and pgvector returns the closest chunks by cosine distance (`<=>`). The model answers from those chunks and is instructed to say so when the documents don't cover the question.
+
+## Engineering decisions
+
+| Decision | Why |
 |---|---|
-| **Node.js + Express** | HTTP API (`/api/chat`, `/api/conversations`) |
-| **TypeScript** | Type safety across the server |
-| **Prisma** | ORM, schema and migrations for PostgreSQL |
-| **PostgreSQL** | Stores conversations, messages, orders, tickets and document chunks |
-| **pgvector** | Postgres extension that stores embeddings and runs similarity search |
-| **Docker / Docker Compose** | Runs Postgres with pgvector locally (`pgvector/pgvector` image) |
+| **Hand-written agent loop instead of a framework** | Full control and visibility over prompting, tool execution and failure modes. Easy to add approval steps, logging or limits. |
+| **pgvector instead of a separate vector database** | One database for relational and vector data: fewer services, transactional consistency, and joins between embeddings and business data. |
+| **OpenAI-compatible client** | One integration works with Ollama, OpenAI and other compatible providers. The provider is chosen by environment variables. |
+| **Local models via Ollama** | Free and private development. Ollama runs natively rather than in Docker so it can use the Apple Silicon GPU. |
+| **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database. |
+| **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
+| **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
+| **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
-### AI layer (local, free)
+## Tech stack
 
-| Technology | Role |
+| Area | Technologies |
 |---|---|
-| **Ollama** | Runs models locally and exposes an **OpenAI-compatible API** at `http://localhost:11434/v1` |
-| **gpt-oss:20b** | Chat model. Supports tool calling, which the agent loop needs |
-| **nomic-embed-text** (proposed) | Embedding model for the knowledge base (768 dimensions) |
-| **`openai` npm package** | Client for the OpenAI-compatible endpoint. Only the base URL points at Ollama; no OpenAI account or key is used |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Zustand |
+| **Backend** | Node.js, Express 5, TypeScript, Prisma, zod |
+| **Data** | PostgreSQL 17, pgvector, Docker Compose |
+| **AI** | Ollama, `gpt-oss:20b` (chat + tool calling), `nomic-embed-text` (embeddings), `openai` SDK (OpenAI-compatible API) |
 
-The provider is configured **only through environment variables**, so another OpenAI-compatible provider can be swapped in later without code changes.
+## Getting started
 
-> Ollama runs **natively on the host**, not in Docker: on macOS, Docker containers can't use the Apple GPU, so a containerized model would be much slower.
-
-## How it works
-
-```
-React chat UI ──POST /api/chat──▶ Express
-                                    │
-                                    ├─ load conversation history (Prisma → Postgres)
-                                    │
-                                    ├─ agent loop (self-hosted):
-                                    │     send messages + tool definitions to Ollama
-                                    │     ├─ model asks for a tool → run it → send the result back → repeat
-                                    │     └─ model returns a final answer → exit loop
-                                    │
-                                    ├─ tools:
-                                    │     search_knowledge_base → embed query (Ollama) → pgvector similarity search
-                                    │     get_order_status      → Prisma query on orders
-                                    │     escalate_to_human     → insert ticket
-                                    │
-                                    └─ save messages, return the answer
-```
-
-The loop has a maximum number of tool-call rounds, so a confused model can't loop forever.
-
-### Knowledge base ingestion
-
-A script (`npm run ingest`) reads Markdown files from `server/knowledge/`, splits them into chunks, embeds each chunk with Ollama and stores the text and vector in a `document_chunks` table.
-
-Prisma has no native `vector` type, so the column is declared as `Unsupported("vector(768)")`. Similarity queries use `prisma.$queryRaw` with pgvector's cosine distance operator (`<=>`).
-
-## Folder structure
-
-```
-ai-customer-support-agent/
-├── client/                 # React + Vite + Tailwind + Zustand
-│   └── src/
-│       ├── components/     # ChatWindow, MessageList, MessageInput
-│       ├── store/          # Zustand chat store
-│       └── api/            # fetch wrappers for the backend
-├── server/                 # Express + Prisma
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   └── seed.ts         # sample orders
-│   ├── knowledge/          # sample FAQ / policy Markdown files
-│   └── src/
-│       ├── routes/         # chat, conversations
-│       ├── agent/          # agent loop, system prompt, tool definitions
-│       ├── tools/          # tool implementations
-│       ├── llm/            # OpenAI-compatible client configured from env
-│       └── scripts/ingest.ts
-├── docker-compose.yml      # Postgres + pgvector
-└── README.md
-```
-
-## Environment variables
-
-```env
-# server/.env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_agent
-LLM_BASE_URL=http://localhost:11434/v1
-LLM_API_KEY=ollama            # Ollama ignores it; the client library needs a value
-LLM_MODEL=gpt-oss:20b
-EMBEDDING_MODEL=nomic-embed-text
-EMBEDDING_DIMENSIONS=768
-PORT=3001
-```
-
-## Prerequisites
+### Prerequisites
 
 - Node.js 20+
-- Docker Desktop
-- [Ollama](https://ollama.com) installed and running, with the models pulled:
+- Docker
+- [Ollama](https://ollama.com), with the two models pulled (`gpt-oss:20b` needs about 16 GB of memory):
 
 ```bash
 ollama pull gpt-oss:20b
@@ -137,40 +117,92 @@ ollama pull gpt-oss:20b
 ollama pull nomic-embed-text
 ```
 
-`gpt-oss:20b` needs about 16 GB of memory to run comfortably.
+### Run it
 
-## Getting started
-
-1. Start Postgres with pgvector:
+1. Start PostgreSQL with pgvector:
 
 ```bash
 docker compose up -d
 ```
 
-2. Set up the server (first time only), then start it on http://localhost:3001:
+2. Set up the server (first time only): environment file, dependencies, migrations and sample orders:
 
 ```bash
 cd server && cp -n .env.example .env; npm install && npx prisma migrate dev && npx prisma db seed
 ```
 
+3. Embed the knowledge base. Run it again whenever a file in `server/knowledge/` changes:
+
 ```bash
 cd server && npm run ingest
 ```
+
+4. Start the API on http://localhost:3001:
 
 ```bash
 cd server && npm run dev
 ```
 
-`npm run ingest` needs Ollama running with `nomic-embed-text` pulled. Run it again whenever you change a file in `server/knowledge/`.
-
-3. Start the chat UI on http://localhost:5173 (it proxies `/api` to the server):
+5. In a second terminal, start the chat UI on **http://localhost:5173**:
 
 ```bash
 cd client && npm install && npm run dev
 ```
 
-Try: "Where is my order ORD-1001?", "What's your return policy for headphones?", "I want to talk to a person."
+### Try it
 
-## Cost
+- "Where is my order ORD-1001?" → `get_order_status`
+- "Can I return headphones I already opened?" → `search_knowledge_base`
+- "I want to talk to a person." → `escalate_to_human` (opens a ticket)
 
-Everything runs locally: the model (Ollama), the database (Docker) and the app. **No paid APIs are called.**
+Each reply shows which tools the agent used.
+
+## Configuration
+
+All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LLM_BASE_URL` | `http://localhost:11434/v1` | Any OpenAI-compatible endpoint |
+| `LLM_API_KEY` | `ollama` | Ignored by Ollama; required by hosted providers |
+| `LLM_MODEL` | `gpt-oss:20b` | Chat model (must support tool calling) |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model |
+| `EMBEDDING_DIMENSIONS` | `768` | Must match `vector(...)` in the Prisma schema |
+| `AGENT_MAX_TOOL_ROUNDS` | `5` | Upper bound on tool-calling rounds per reply |
+| `AGENT_HISTORY_LIMIT` | `20` | Messages of history sent to the model |
+
+## Project structure
+
+```
+├── client/                  React chat UI
+│   └── src/
+│       ├── components/      ChatWindow, MessageList, MessageInput
+│       ├── store/           Zustand chat store
+│       └── api/             Typed API client
+├── server/                  Express API
+│   ├── prisma/              Schema, migrations, seed data
+│   ├── knowledge/           Help-center documents (RAG source)
+│   └── src/
+│       ├── agent/           Agent loop, system prompt, tool definitions
+│       ├── tools/           Tool implementations
+│       ├── llm/             OpenAI-compatible client, embeddings
+│       ├── routes/          HTTP endpoints
+│       └── scripts/         Knowledge-base ingestion
+└── docker-compose.yml       PostgreSQL + pgvector
+```
+
+## Roadmap
+
+- [ ] Stream responses token by token (Server-Sent Events)
+- [ ] Evaluation suite: a fixed set of questions with expected tool calls and answers, to measure prompt and model changes
+- [ ] Automated tests for tools, the agent loop and the API
+- [ ] Persist tool calls for observability and a conversation inspector
+- [ ] Hybrid search (vector + full-text) and an HNSW index
+- [ ] Human-agent dashboard to view and resolve escalated tickets
+- [ ] Authentication and per-customer order access
+- [ ] Deployment with a hosted model provider
+
+## Author
+
+**Antonio Flores** · Software Engineer & AI Engineer
+[LinkedIn](https://www.linkedin.com/in/antoniocodemaster/)
