@@ -16,6 +16,8 @@ The agent loop is written from scratch rather than taken from an agent framework
 
 ## Demo
 
+**Storefront with an embedded support widget** (`/`). A demo *Acme Gadgets* landing page with the agent in a chat bubble in the corner, the way support chat appears on a real store. The same chat also has a full-page view at `/chat`.
+
 **Customer chat.** Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record. The tools it used are shown under each reply.
 
 <p align="center">
@@ -35,6 +37,7 @@ The agent loop is written from scratch rather than taken from an agent framework
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
+- **Embeddable chat widget.** The agent lives in a floating chat bubble on a demo storefront whose products and policies match the seeded orders and help-center documents.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
 - **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
@@ -56,7 +59,7 @@ flowchart LR
 
 | Layer | Responsibility |
 |---|---|
-| **Client** | Customer chat (`/`) with optimistic updates and persistence across reloads; company admin panel (`/admin`) |
+| **Client** | Demo storefront (`/`) with the chat as a floating widget; full-page chat (`/chat`); both with optimistic updates and persistence across reloads; company admin panel (`/admin`) |
 | **API** | Chat and admin endpoints, request validation, conversation storage, error handling |
 | **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
 | **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
@@ -157,7 +160,7 @@ cd server && npm run ingest
 cd server && npm run dev
 ```
 
-5. In a second terminal, start the chat UI on **http://localhost:5173**:
+5. In a second terminal, start the client, then open the Acme Gadgets store on **http://localhost:5173** and click the chat bubble in the bottom-right corner (or go to **http://localhost:5173/chat** for the full-page chat):
 
 ```bash
 cd client && npm install && npm run dev
@@ -205,10 +208,10 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 ## Project structure
 
 ```
-├── client/                  React app: customer chat and admin panel
+├── client/                  React app: storefront with chat widget, full-page chat, admin panel
 │   └── src/
-│       ├── pages/           Route-level pages, by feature (chat/, admin/)
-│       ├── components/      Components, by feature (chat/, admin/, shared/)
+│       ├── pages/           Route-level pages, by feature (landing/, chat/, admin/)
+│       ├── components/      Components, by feature (landing/, chat/, admin/, shared/)
 │       ├── store/           Zustand stores (chat, admin)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       └── utils/           Formatting helpers

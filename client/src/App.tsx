@@ -6,11 +6,13 @@ import { OrdersPage } from "./pages/admin/OrdersPage";
 import { OverviewPage } from "./pages/admin/OverviewPage";
 import { TicketsPage } from "./pages/admin/TicketsPage";
 import { ChatPage } from "./pages/chat/ChatPage";
+import { LandingPage } from "./pages/landing/LandingPage";
 
 export const App = () => {
   return (
     <Routes>
-      <Route path="/" element={<ChatPage />} />
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/chat" element={<ChatPage />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<OverviewPage />} />
         <Route path="conversations" element={<ConversationsPage />} />

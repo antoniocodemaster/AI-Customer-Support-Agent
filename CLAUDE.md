@@ -41,7 +41,7 @@ Portfolio proof of concept: an AI customer support agent (React chat UI → Expr
 ```bash
 docker compose up -d                 # Postgres + pgvector
 cd server && npm run dev             # API on :3001
-cd client && npm run dev             # chat on :5173, admin on :5173/admin (proxies /api)
+cd client && npm run dev             # store + chat widget on :5173, chat on /chat, admin on /admin (proxies /api)
 cd server && npm run ingest          # re-embed server/knowledge/
 cd server && npx prisma migrate dev  # after schema changes
 ```

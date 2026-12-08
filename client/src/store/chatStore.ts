@@ -10,15 +10,19 @@ type ChatState = {
   messages: DisplayMessage[];
   isSending: boolean;
   error?: string;
+  isWidgetOpen: boolean;
   send: (text: string) => Promise<void>;
   restore: () => Promise<void>;
   reset: () => void;
+  openWidget: () => void;
+  closeWidget: () => void;
 };
 
 export const useChatStore = create<ChatState>((set, get) => ({
   conversationId: localStorage.getItem(STORAGE_KEY) ?? undefined,
   messages: [],
   isSending: false,
+  isWidgetOpen: false,
 
   send: async (text) => {
     const optimistic: DisplayMessage = {
@@ -66,4 +70,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     localStorage.removeItem(STORAGE_KEY);
     set({ conversationId: undefined, messages: [], error: undefined });
   },
+
+  openWidget: () => set({ isWidgetOpen: true }),
+  closeWidget: () => set({ isWidgetOpen: false }),
 }));

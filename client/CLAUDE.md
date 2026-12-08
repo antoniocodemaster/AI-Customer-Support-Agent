@@ -4,7 +4,7 @@ Applies to everything under `client/`.
 
 ## Folder structure
 
-Group by type first, then by feature (`chat`, `admin`):
+Group by type first, then by feature (`landing`, `chat`, `admin`):
 
 ```
 src/
