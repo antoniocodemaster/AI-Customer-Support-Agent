@@ -12,6 +12,7 @@ Portfolio proof of concept: an AI customer support agent (React chat UI → Expr
   - installing or downloading: `npm install`, `ollama pull`, `brew install`
   - changing the database: `prisma migrate`, `db seed`, `npm run ingest`
   - git: `git add`, `git commit`, `git push`
+- **Commits and PRs are mine alone.** Never add `Co-Authored-By: Claude`, "Generated with Claude Code" or any other AI attribution to commit messages, the commit commands you give me, or PR descriptions.
 - **You may run** read-only checks and type-checks without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client).
 - These rules are also enforced by deny rules in `.claude/settings.json`.
 
