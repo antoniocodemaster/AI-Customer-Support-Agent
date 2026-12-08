@@ -168,6 +168,7 @@ cd client && npm install && npm run dev
 - "Where is my order ORD-1001?" → `get_order_status`
 - "Can I return headphones I already opened?" → `search_knowledge_base`
 - "I want to talk to a person." → `escalate_to_human` (opens a ticket)
+- "Give me a lemon tart recipe" or "Count from 0 to 1,000" → declines: the agent only helps with the store
 
 Each reply shows which tools the agent used.
 
