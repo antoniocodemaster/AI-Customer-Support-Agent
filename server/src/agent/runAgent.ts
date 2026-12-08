@@ -12,8 +12,14 @@ export type AgentResult = { reply: string; toolsUsed: string[]; ticketId?: strin
  * Self-hosted agent loop: send the conversation and tool definitions to the model,
  * run any tools it asks for, send results back, and repeat until it answers in text.
  */
-export async function runAgent(conversationId: string, history: HistoryMessage[]): Promise<AgentResult> {
-  const messages: ChatCompletionMessageParam[] = [{ role: "system", content: SYSTEM_PROMPT }, ...history];
+export async function runAgent(
+  conversationId: string,
+  history: HistoryMessage[],
+): Promise<AgentResult> {
+  const messages: ChatCompletionMessageParam[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...history,
+  ];
   const toolsUsed: string[] = [];
   let ticketId: string | undefined;
 
@@ -31,7 +37,11 @@ export async function runAgent(conversationId: string, history: HistoryMessage[]
 
     const toolCalls = (message.tool_calls ?? []).filter((c) => c.type === "function");
     if (toolCalls.length === 0) {
-      return { reply: message.content?.trim() || "Sorry, I couldn't come up with an answer.", toolsUsed, ticketId };
+      return {
+        reply: message.content?.trim() || "Sorry, I couldn't come up with an answer.",
+        toolsUsed,
+        ticketId,
+      };
     }
 
     messages.push({ role: "assistant", content: message.content ?? null, tool_calls: toolCalls });

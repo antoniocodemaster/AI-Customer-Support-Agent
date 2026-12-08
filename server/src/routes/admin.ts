@@ -38,7 +38,11 @@ adminRouter.get("/conversations", async (_req, res) => {
       createdAt: c.createdAt,
       messageCount: c._count.messages,
       lastMessage: c.messages[0]
-        ? { role: c.messages[0].role, content: c.messages[0].content, createdAt: c.messages[0].createdAt }
+        ? {
+            role: c.messages[0].role,
+            content: c.messages[0].content,
+            createdAt: c.messages[0].createdAt,
+          }
         : null,
       openTickets: c.tickets.filter((t) => t.status === "open").length,
     })),
@@ -61,7 +65,8 @@ adminRouter.get("/conversations/:id", async (req, res) => {
 });
 
 adminRouter.get("/tickets", async (req, res) => {
-  const status = req.query.status === undefined ? undefined : ticketStatus.safeParse(req.query.status);
+  const status =
+    req.query.status === undefined ? undefined : ticketStatus.safeParse(req.query.status);
   if (status && !status.success) {
     res.status(400).json({ error: "status must be 'open' or 'resolved'" });
     return;
@@ -106,7 +111,10 @@ adminRouter.patch("/tickets/:id", async (req, res) => {
     return;
   }
 
-  const ticket = await prisma.ticket.update({ where: { id: req.params.id }, data: { status: parsed.data.status } });
+  const ticket = await prisma.ticket.update({
+    where: { id: req.params.id },
+    data: { status: parsed.data.status },
+  });
   res.json(ticket);
 });
 

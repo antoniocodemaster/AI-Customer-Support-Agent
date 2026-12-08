@@ -5,7 +5,8 @@ import { prisma } from "../db";
 const TRACKING_URLS: Record<string, (code: string) => string> = {
   UPS: (code) => `https://www.ups.com/track?tracknum=${encodeURIComponent(code)}`,
   FEDEX: (code) => `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(code)}`,
-  USPS: (code) => `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(code)}`,
+  USPS: (code) =>
+    `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(code)}`,
 };
 
 function trackingUrl(carrier: string | null, code: string | null): string | null {

@@ -19,6 +19,10 @@ export async function searchKnowledgeBase(query: string, limit = 4) {
     return { results: [], note: "The knowledge base is empty. Run `npm run ingest`." };
   }
   return {
-    results: rows.map((r) => ({ source: r.source, score: Number(r.score).toFixed(3), content: r.content })),
+    results: rows.map((r) => ({
+      source: r.source,
+      score: Number(r.score).toFixed(3),
+      content: r.content,
+    })),
   };
 }

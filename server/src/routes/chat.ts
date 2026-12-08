@@ -28,7 +28,9 @@ chatRouter.post("/chat", async (req, res, next) => {
       return;
     }
 
-    await prisma.message.create({ data: { conversationId: conversation.id, role: "user", content: message } });
+    await prisma.message.create({
+      data: { conversationId: conversation.id, role: "user", content: message },
+    });
 
     const recent = await prisma.message.findMany({
       where: { conversationId: conversation.id },
@@ -47,7 +49,12 @@ chatRouter.post("/chat", async (req, res, next) => {
 
     res.json({
       conversationId: conversation.id,
-      message: { id: saved.id, role: saved.role, content: saved.content, createdAt: saved.createdAt },
+      message: {
+        id: saved.id,
+        role: saved.role,
+        content: saved.content,
+        createdAt: saved.createdAt,
+      },
       toolsUsed: result.toolsUsed,
       ticketId: result.ticketId,
     });

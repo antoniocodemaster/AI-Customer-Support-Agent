@@ -25,7 +25,8 @@ export const toolDefinitions: ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "get_order_status",
-      description: "Look up an order by its ID (format ORD-1234) and return its status, items and tracking info.",
+      description:
+        "Look up an order by its ID (format ORD-1234) and return its status, items and tracking info.",
       parameters: {
         type: "object",
         properties: { orderId: { type: "string", description: "The order ID, e.g. ORD-1001." } },
@@ -42,7 +43,12 @@ export const toolDefinitions: ChatCompletionTool[] = [
         "Open a ticket so a human agent follows up. Use it when the customer asks for a person, is upset, or the request needs an action you cannot take (refunds, account changes).",
       parameters: {
         type: "object",
-        properties: { reason: { type: "string", description: "Short summary of the issue for the human agent." } },
+        properties: {
+          reason: {
+            type: "string",
+            description: "Short summary of the issue for the human agent.",
+          },
+        },
         required: ["reason"],
         additionalProperties: false,
       },
