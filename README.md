@@ -16,12 +16,10 @@ The agent loop is written from scratch rather than taken from an agent framework
 
 ## Demo
 
-**Storefront with an embedded support widget** (`/`). A demo *Acme Gadgets* landing page with the agent in a chat bubble in the corner, the way support chat appears on a real store. The same chat also has a full-page view at `/chat`.
-
-**Customer chat.** Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record. The tools it used are shown under each reply.
+**Storefront with the support agent** (`/`). A demo *Acme Gadgets* store with the agent in a chat widget, the way support chat appears on a real shop. Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record, and the tools it used are shown under each reply. The same chat also has a full-page view at `/chat`.
 
 <p align="center">
-  <img src="docs/screenshots/chat-order-status.png" alt="Customer chat: the agent looks up order ORD-1001 with the get_order_status tool and replies with a UPS tracking link built from the order record" width="520">
+  <img src="docs/screenshots/storefront-chat-widget.webp" alt="Acme Gadgets storefront with the support chat open: the customer asks to track order ORD-1001, and the agent uses the get_order_status tool to reply that it has shipped, with a UPS tracking link" width="900">
 </p>
 
 **Company admin panel** (`/admin`). Staff can review conversations, work the ticket queue, and see the same orders the agent reads.
@@ -37,7 +35,7 @@ The agent loop is written from scratch rather than taken from an agent framework
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
-- **Embeddable chat widget.** The agent lives in a floating chat bubble on a demo storefront whose products and policies match the seeded orders and help-center documents.
+- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
 - **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
