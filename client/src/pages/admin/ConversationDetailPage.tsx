@@ -25,8 +25,8 @@ export const ConversationDetailPage = () => {
         <>
           <h1 className="mb-1 mt-2 text-2xl font-semibold">Conversation</h1>
           <p className="mb-6 text-sm text-slate-500">
-            Started {formatDateTime(conversation.createdAt)} · {conversation.messages.length} messages ·{" "}
-            <span className="font-mono">{conversation.id}</span>
+            Started {formatDateTime(conversation.createdAt)} · {conversation.messages.length}{" "}
+            messages · <span className="font-mono">{conversation.id}</span>
           </p>
 
           {conversation.tickets.length > 0 && (
@@ -51,15 +51,25 @@ export const ConversationDetailPage = () => {
 
           <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
             {conversation.messages.map((m) => (
-              <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+              <div
+                key={m.id}
+                className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
+              >
                 <div
                   className={
                     "max-w-[80%] rounded-2xl px-4 py-2 text-sm " +
-                    (m.role === "user" ? "whitespace-pre-wrap bg-indigo-600 text-white" : "bg-slate-100 text-slate-800")
+                    (m.role === "user"
+                      ? "whitespace-pre-wrap bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-800")
                   }
                 >
                   {m.role === "user" ? m.content : <MarkdownMessage content={m.content} />}
-                  <div className={"mt-1 text-[11px] " + (m.role === "user" ? "text-indigo-200" : "text-slate-400")}>
+                  <div
+                    className={
+                      "mt-1 text-[11px] " +
+                      (m.role === "user" ? "text-indigo-200" : "text-slate-400")
+                    }
+                  >
                     {m.role === "user" ? "Customer" : "Agent"} · {formatDateTime(m.createdAt)}
                   </div>
                 </div>

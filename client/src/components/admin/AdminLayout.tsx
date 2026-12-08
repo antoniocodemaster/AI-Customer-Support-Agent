@@ -26,7 +26,9 @@ export const AdminLayout = () => {
               end={item.end}
               className={({ isActive }) =>
                 "rounded-lg px-3 py-2 text-sm " +
-                (isActive ? "bg-indigo-50 font-medium text-indigo-700" : "text-slate-600 hover:bg-slate-50")
+                (isActive
+                  ? "bg-indigo-50 font-medium text-indigo-700"
+                  : "text-slate-600 hover:bg-slate-50")
               }
             >
               {item.label}
@@ -38,7 +40,9 @@ export const AdminLayout = () => {
         </Link>
       </aside>
       <main className="min-w-0 flex-1 p-8">
-        {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>
+        )}
         <Outlet />
       </main>
     </div>

@@ -29,7 +29,10 @@ export const ConversationsPage = () => {
             {conversations.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-4 py-3">
-                  <Link to={`/admin/conversations/${c.id}`} className="font-medium text-indigo-700 hover:underline">
+                  <Link
+                    to={`/admin/conversations/${c.id}`}
+                    className="font-medium text-indigo-700 hover:underline"
+                  >
                     {formatDateTime(c.createdAt)}
                   </Link>
                 </td>

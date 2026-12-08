@@ -67,7 +67,9 @@ export const useAdminStore = create<AdminState>((set, get) => {
     loadTickets: () =>
       run(async () => {
         const filter = get().ticketFilter;
-        set({ tickets: await getTickets(filter === "all" ? undefined : filter) });
+        set({
+          tickets: await getTickets(filter === "all" ? undefined : filter),
+        });
       }),
 
     setTicketFilter: async (filter) => {

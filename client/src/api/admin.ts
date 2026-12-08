@@ -15,7 +15,11 @@ export type ConversationSummary = {
   id: string;
   createdAt: string;
   messageCount: number;
-  lastMessage: { role: ChatMessage["role"]; content: string; createdAt: string } | null;
+  lastMessage: {
+    role: ChatMessage["role"];
+    content: string;
+    createdAt: string;
+  } | null;
   openTickets: number;
 };
 

@@ -21,6 +21,4 @@ export const sendMessage = (message: string, conversationId?: string) =>
   });
 
 export const getConversation = (id: string) =>
-  request<{ id: string; messages: ChatMessage[] }>(
-    `/api/conversations/${encodeURIComponent(id)}`,
-  );
+  request<{ id: string; messages: ChatMessage[] }>(`/api/conversations/${encodeURIComponent(id)}`);

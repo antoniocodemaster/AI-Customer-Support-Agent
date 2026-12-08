@@ -33,7 +33,9 @@ export const TicketsPage = () => {
               onClick={() => void setTicketFilter(f.value)}
               className={
                 "rounded-lg px-3 py-1 text-sm " +
-                (ticketFilter === f.value ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50")
+                (ticketFilter === f.value
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-600 hover:bg-slate-50")
               }
             >
               {f.label}

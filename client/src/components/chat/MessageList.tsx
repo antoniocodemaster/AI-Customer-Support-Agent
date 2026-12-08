@@ -22,12 +22,7 @@ export const MessageList = () => {
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4">
       {messages.map((m) => (
-        <div
-          key={m.id}
-          className={
-            m.role === "user" ? "flex justify-end" : "flex justify-start"
-          }
-        >
+        <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
           <div
             className={
               "max-w-[80%] rounded-2xl px-4 py-2 text-sm " +
@@ -38,14 +33,10 @@ export const MessageList = () => {
           >
             {m.role === "user" ? m.content : <MarkdownMessage content={m.content} />}
             {m.toolsUsed && m.toolsUsed.length > 0 && (
-              <div className="mt-2 text-xs text-slate-400">
-                Tools: {m.toolsUsed.join(", ")}
-              </div>
+              <div className="mt-2 text-xs text-slate-400">Tools: {m.toolsUsed.join(", ")}</div>
             )}
             {m.ticketId && (
-              <div className="mt-1 text-xs font-medium text-amber-600">
-                Ticket: {m.ticketId}
-              </div>
+              <div className="mt-1 text-xs font-medium text-amber-600">Ticket: {m.ticketId}</div>
             )}
           </div>
         </div>

@@ -27,14 +27,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
       content: text,
       createdAt: new Date().toISOString(),
     };
-    set((s) => ({ messages: [...s.messages, optimistic], isSending: true, error: undefined }));
+    set((s) => ({
+      messages: [...s.messages, optimistic],
+      isSending: true,
+      error: undefined,
+    }));
 
     try {
       const res = await sendMessage(text, get().conversationId);
       localStorage.setItem(STORAGE_KEY, res.conversationId);
       set((s) => ({
         conversationId: res.conversationId,
-        messages: [...s.messages, { ...res.message, toolsUsed: res.toolsUsed, ticketId: res.ticketId }],
+        messages: [
+          ...s.messages,
+          { ...res.message, toolsUsed: res.toolsUsed, ticketId: res.ticketId },
+        ],
       }));
     } catch (err) {
       set({ error: err instanceof Error ? err.message : String(err) });

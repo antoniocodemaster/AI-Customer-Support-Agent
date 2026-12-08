@@ -42,7 +42,9 @@ export const OrdersPage = () => {
                 <td className="px-4 py-3 text-slate-600">
                   {o.carrier ? `${o.carrier} · ${o.trackingCode ?? ""}` : "—"}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(o.updatedAt)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                  {formatDateTime(o.updatedAt)}
+                </td>
               </tr>
             ))}
             {orders.length === 0 && (
