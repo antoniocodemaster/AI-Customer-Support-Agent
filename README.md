@@ -175,6 +175,18 @@ Then open the company admin panel at **http://localhost:5173/admin** to see the 
 
 > The admin panel has no login yet. It is meant for local use only; authentication is on the roadmap and must come before any deployment.
 
+### Formatting
+
+The client is formatted with [Prettier](https://prettier.io) (config in `client/.prettierrc`). VS Code formats on save when the Prettier extension is installed. To format or check every client file:
+
+```bash
+cd client && npm run format
+```
+
+```bash
+cd client && npm run format:check
+```
+
 ## Configuration
 
 All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
