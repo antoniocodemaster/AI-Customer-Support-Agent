@@ -10,7 +10,7 @@
 ![Ollama](https://img.shields.io/badge/Ollama-000000?logo=ollama&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-A customer chats with the agent about a fictional electronics store, *Acme Gadgets*. The agent decides on its own when to **search the help center**, **look up an order in the database**, or **hand the conversation to a human**, and answers only from what those tools return.
+A customer browses a demo storefront for a fictional electronics store, *Acme Gadgets*, and opens the support chat from a bubble in the corner, the way it works on a real shop. The agent decides on its own when to **search the help center**, **look up an order in the database**, or **hand the conversation to a human**, and answers only from what those tools return.
 
 The agent loop is written from scratch rather than taken from an agent framework, so every step (prompting, tool calling, validation, limits) is visible in the code.
 
@@ -47,7 +47,7 @@ The agent loop is written from scratch rather than taken from an agent framework
 
 ```mermaid
 flowchart LR
-    UI["React chat UI<br/>(Vite · Tailwind · Zustand)"] -- "POST /api/chat" --> API["Express API<br/>(TypeScript)"]
+    UI["Storefront + chat widget<br/>(React · Vite · Tailwind · Zustand)"] -- "POST /api/chat" --> API["Express API<br/>(TypeScript)"]
     API --> Agent["Agent harness<br/>(tool-calling loop)"]
     Agent -- "chat + tool definitions" --> LLM["Ollama<br/>gpt-oss:20b"]
     Agent --> Tools["Tools"]
@@ -107,6 +107,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database. |
 | **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
 | **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
+| **Storefront content mirrors the agent's data** | The demo store's products, prices and policies are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
 | **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
 ## Tech stack
@@ -214,6 +215,7 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 │       ├── components/      Components, by feature (landing/, chat/, admin/, shared/)
 │       ├── store/           Zustand stores (chat, admin)
 │       ├── api/             Typed API clients and the shared fetch helper
+│       ├── icons/           Hand-drawn SVG icons
 │       └── utils/           Formatting helpers
 ├── server/                  Express API
 │   ├── prisma/              Schema, migrations, seed data

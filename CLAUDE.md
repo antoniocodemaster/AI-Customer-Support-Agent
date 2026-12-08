@@ -2,7 +2,7 @@
 
 ## About This Project
 
-Portfolio proof of concept: an AI customer support agent (React chat UI → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run: no paid APIs. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
+Portfolio project: an AI customer support agent (React storefront with an embedded chat widget → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run: no paid APIs. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
 
 ## Working With Me
 
@@ -22,6 +22,7 @@ Portfolio proof of concept: an AI customer support agent (React chat UI → Expr
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
 - `server/knowledge/`: Markdown documents embedded by `npm run ingest`
+- `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). No auth yet: local use only
 - `client/CLAUDE.md`: React standards and the client folder structure
@@ -47,6 +48,8 @@ cd server && npx prisma migrate dev  # after schema changes
 ```
 
 ## Gotchas
+
+- Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. Changing the model means a migration and a new ingest.
 - Prisma is pinned to v6 on purpose. Prisma has no `vector` type, so the column is `Unsupported(...)` and queried with raw SQL.
