@@ -177,14 +177,14 @@ Then open the company admin panel at **http://localhost:5173/admin** to see the 
 
 ### Formatting
 
-The client is formatted with [Prettier](https://prettier.io) (config in `client/.prettierrc`). VS Code formats on save when the Prettier extension is installed. To format or check every client file:
+The client and the server are formatted with [Prettier](https://prettier.io), using the same rules (`client/.prettierrc` and `server/.prettierrc`). VS Code formats on save when the Prettier extension is installed. To format or check every file in one package, run these from `client/` or `server/`:
 
 ```bash
-cd client && npm run format
+npm run format
 ```
 
 ```bash
-cd client && npm run format:check
+npm run format:check
 ```
 
 ## Configuration
