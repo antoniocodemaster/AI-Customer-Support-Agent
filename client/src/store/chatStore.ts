@@ -2,8 +2,6 @@ import { create } from "zustand";
 import { getChatSettings, getConversation, sendMessage, type ChatMessage } from "../api/chat";
 
 const STORAGE_KEY = "support-agent:conversationId";
-// Set the first time the widget opens, by itself or by the visitor: it pops up on its own only once per browser.
-const WIDGET_SEEN_KEY = "support-agent:widgetSeen";
 
 export type DisplayMessage = ChatMessage & { toolsUsed?: string[]; ticketId?: string };
 
@@ -14,16 +12,19 @@ type ChatState = {
   error?: string;
   /** Longest message the server accepts, so the input can stop there. Unknown until loaded. */
   maxMessageChars?: number;
+  /** Who runs the model: null for local Ollama, undefined until settings load. */
+  llmProvider?: string | null;
   isWidgetOpen: boolean;
   /** The widget opened by itself (not by a click), so it must not move the visitor's focus. */
   isWidgetAutoOpened: boolean;
-  hasSeenWidget: boolean;
+  /** The widget has been open during this page load. Kept in memory only, so every new page load starts fresh. */
+  hasOpenedWidget: boolean;
   send: (text: string) => Promise<void>;
   restore: () => Promise<void>;
   loadSettings: () => Promise<void>;
   reset: () => void;
   openWidget: () => void;
-  /** Opens the widget unless the visitor has already seen it or has a chat going. */
+  /** Opens the widget unless it has already been open during this page load. */
   autoOpenWidget: () => void;
   closeWidget: () => void;
 };
@@ -34,7 +35,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   isSending: false,
   isWidgetOpen: false,
   isWidgetAutoOpened: false,
-  hasSeenWidget: localStorage.getItem(WIDGET_SEEN_KEY) === "1",
+  hasOpenedWidget: false,
 
   send: async (text) => {
     const optimistic: DisplayMessage = {
@@ -82,7 +83,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (get().maxMessageChars !== undefined) return;
     try {
       const settings = await getChatSettings();
-      set({ maxMessageChars: settings.maxMessageChars });
+      set({ maxMessageChars: settings.maxMessageChars, llmProvider: settings.llmProvider });
     } catch {
       // Not critical: the server still rejects messages that are too long, with a readable error.
     }
@@ -93,16 +94,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ conversationId: undefined, messages: [], error: undefined });
   },
 
-  openWidget: () => {
-    localStorage.setItem(WIDGET_SEEN_KEY, "1");
-    set({ isWidgetOpen: true, isWidgetAutoOpened: false, hasSeenWidget: true });
-  },
+  openWidget: () => set({ isWidgetOpen: true, isWidgetAutoOpened: false, hasOpenedWidget: true }),
 
   autoOpenWidget: () => {
-    const s = get();
-    if (s.hasSeenWidget || s.isWidgetOpen || s.conversationId || s.messages.length > 0) return;
-    localStorage.setItem(WIDGET_SEEN_KEY, "1");
-    set({ isWidgetOpen: true, isWidgetAutoOpened: true, hasSeenWidget: true });
+    // If the visitor already opened (and maybe closed) it, they've made their choice: don't reopen it.
+    if (get().hasOpenedWidget) return;
+    set({ isWidgetOpen: true, isWidgetAutoOpened: true, hasOpenedWidget: true });
   },
 
   closeWidget: () => set({ isWidgetOpen: false }),

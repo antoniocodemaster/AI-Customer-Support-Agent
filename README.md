@@ -35,11 +35,11 @@ The agent loop is written from scratch rather than taken from an agent framework
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
-- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds. This happens once per browser, and never if the visitor already opened the chat or has a conversation. The input doesn't take focus when the widget opens this way. To see the pop-up again, remove `support-agent:widgetSeen` from the site's localStorage.
+- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
-- **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
+- **Free to run by default.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine. OpenAI can be swapped in for a hosted deployment, with a cap on output tokens and a friendly message for visitors if the monthly budget runs out.
 - **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
 
 ## Architecture
@@ -91,7 +91,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 
 ## RAG pipeline
 
-**Ingestion** (`npm run ingest`): Markdown documents → split into paragraph-aligned chunks of up to 1,000 characters → embedded with `nomic-embed-text` (768 dimensions) → stored in a `vector(768)` column.
+**Ingestion** (`npm run ingest`): Markdown documents → split into paragraph-aligned chunks of up to 1,000 characters → embedded with `nomic-embed-text` (768 dimensions; with OpenAI, `text-embedding-3-small` is asked for 768 as well) → stored in a `vector(768)` column.
 
 **Retrieval** (per question): the question is embedded with the same model, and pgvector returns the closest chunks by cosine distance (`<=>`). The model answers from those chunks and is instructed to say so when the documents don't cover the question.
 
@@ -113,7 +113,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 
 | Area | Technologies |
 |---|---|
-| **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown |
+| **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown + remark-gfm |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama, `gpt-oss:20b` (chat + tool calling), `nomic-embed-text` (embeddings), `openai` SDK (OpenAI-compatible API) |
@@ -203,10 +203,24 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 | `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model |
 | `EMBEDDING_DIMENSIONS` | `768` | Must match `vector(...)` in the Prisma schema |
 | `AGENT_MAX_TOOL_ROUNDS` | `5` | Upper bound on tool-calling rounds per reply |
+| `LLM_MAX_OUTPUT_TOKENS` | `2000` | Output tokens per model call, reasoning included. Enforced by OpenAI; Ollama ignores it |
 | `AGENT_HISTORY_LIMIT` | `20` | Messages of history sent to the model |
 | `CHAT_DAILY_LIMIT` | `20` | Messages each visitor IP can send per window (HTTP 429 after that) |
 | `CHAT_LIMIT_WINDOW_HOURS` | `24` | Length of that window, counted from the visitor's first message |
 | `CHAT_MAX_MESSAGE_CHARS` | `1000` | Longest message accepted; the chat input stops at the same length |
+
+### Using OpenAI instead of Ollama
+
+Ollama stays the default. To use OpenAI (for example on a server without a GPU), set these in `server/.env`:
+
+```bash
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-...                      # key from a project used only for this app
+LLM_MODEL=<an OpenAI chat model with tool calling>
+EMBEDDING_MODEL=text-embedding-3-small  # asked for 768 dimensions, so vector(768) stays
+```
+
+Then run `npm run ingest` again: vectors from different embedding models can't be compared. Before creating the key, set a monthly hard spend limit on the OpenAI project. When it is reached, the chat tells visitors the demo is out of budget instead of showing an error.
 
 ## Project structure
 
