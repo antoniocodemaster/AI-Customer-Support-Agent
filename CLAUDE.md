@@ -2,7 +2,7 @@
 
 ## About This Project
 
-Portfolio project: an AI customer support agent (React storefront with an embedded chat widget → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run by default: local Ollama, no paid APIs. A paid provider (OpenAI, for the hosted demo) is optional and configured only from env. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
+Portfolio project: an AI customer support agent (React storefront with an embedded chat widget → Express API → hand-written tool-calling loop → LLM through an OpenAI-compatible API, with RAG on Postgres + pgvector). It runs on two providers with the same code: local Ollama (the default, free: no paid APIs needed) and the OpenAI API (`gpt-4.1-mini` + `text-embedding-3-small`, for the hosted demo). The provider is chosen only from env. Any change must keep working on both. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
 
 ## Working With Me
 
@@ -51,7 +51,9 @@ cd server && npx prisma migrate dev  # after schema changes
 
 - Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
 
-- Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. Changing the model means a migration and a new ingest.
+- Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.
 - Prisma is pinned to v6 on purpose. Prisma has no `vector` type, so the column is `Unsupported(...)` and queried with raw SQL.
+- Switching provider (or embedding model) needs a new `npm run ingest`. Vectors from different models can't be compared, and a mismatch fails silently: the search just returns the wrong chunks.
+- Ollama ignores `max_completion_tokens` (only OpenAI enforces `LLM_MAX_OUTPUT_TOKENS`). Don't switch to `max_tokens`: OpenAI's reasoning models reject it.
 - Ollama runs natively on the Mac, not in Docker, so it can use the GPU.
 - `gpt-oss:20b` thinks before answering: replies take seconds, and the first one is slower while the model loads.
