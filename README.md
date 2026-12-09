@@ -2,6 +2,8 @@
 
 **A tool-using AI support agent with retrieval-augmented generation (RAG), built end to end in TypeScript. It runs free on local models with Ollama, or on the OpenAI API for a hosted deployment.**
 
+**▶ Live demo: [ai-support-agent.antonioflores.me](https://ai-support-agent.antonioflores.me/)** · the chat opens by itself after a few seconds · the admin panel is at [`/admin`](https://ai-support-agent.antonioflores.me/admin)
+
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white)
@@ -16,6 +18,8 @@ A customer browses a demo storefront for a fictional electronics store, *Acme Ga
 The agent loop is written from scratch rather than taken from an agent framework, so every step (prompting, tool calling, validation, limits) is visible in the code.
 
 ## Demo
+
+Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.antonioflores.me/)**. The live demo runs on the OpenAI API (`gpt-4.1-mini`), and each visitor can send 20 messages a day. Good first questions are in [Try it](#try-it).
 
 **Storefront with the support agent** (`/`). A demo *Acme Gadgets* store with the agent in a chat widget, the way support chat appears on a real shop. Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record, and the tools it used are shown under each reply. The same chat also has a full-page view at `/chat`.
 
@@ -182,7 +186,7 @@ Each reply shows which tools the agent used.
 
 Then open the company admin panel at **http://localhost:5173/admin** to see the conversation, the ticket it opened, and the orders. Resolve the ticket from the Tickets page.
 
-> The admin panel has no login yet. It is meant for local use only; authentication is on the roadmap and must come before any deployment.
+> The admin panel has no login yet, so on the live demo anyone can open it, including the chat transcripts of other visitors. A staff login is on the roadmap.
 
 ### Formatting
 
@@ -261,7 +265,7 @@ To switch back to Ollama, restore the Ollama values and run `npm run ingest` aga
 - [ ] Hybrid search (vector + full-text) and an HNSW index
 - [ ] Authentication: staff login for the admin panel, per-customer order access in the chat
 - [ ] Human agents replying to customers from the admin panel
-- [ ] Deploy the public demo on a small server, using the OpenAI API
+- [x] Deploy the public demo on a small server, using the OpenAI API
 
 ## Author
 
