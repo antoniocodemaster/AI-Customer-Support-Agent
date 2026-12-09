@@ -2,8 +2,10 @@ import { create } from "zustand";
 import { getConversation, sendMessage, type ChatMessage } from "../api/chat";
 
 const STORAGE_KEY = "support-agent:conversationId";
+// Set the first time the widget opens, by itself or by the visitor: it pops up on its own only once per browser.
+const WIDGET_SEEN_KEY = "support-agent:widgetSeen";
 
-type DisplayMessage = ChatMessage & { toolsUsed?: string[]; ticketId?: string };
+export type DisplayMessage = ChatMessage & { toolsUsed?: string[]; ticketId?: string };
 
 type ChatState = {
   conversationId?: string;
@@ -11,10 +13,15 @@ type ChatState = {
   isSending: boolean;
   error?: string;
   isWidgetOpen: boolean;
+  /** The widget opened by itself (not by a click), so it must not move the visitor's focus. */
+  isWidgetAutoOpened: boolean;
+  hasSeenWidget: boolean;
   send: (text: string) => Promise<void>;
   restore: () => Promise<void>;
   reset: () => void;
   openWidget: () => void;
+  /** Opens the widget unless the visitor has already seen it or has a chat going. */
+  autoOpenWidget: () => void;
   closeWidget: () => void;
 };
 
@@ -23,6 +30,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   messages: [],
   isSending: false,
   isWidgetOpen: false,
+  isWidgetAutoOpened: false,
+  hasSeenWidget: localStorage.getItem(WIDGET_SEEN_KEY) === "1",
 
   send: async (text) => {
     const optimistic: DisplayMessage = {
@@ -71,6 +80,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ conversationId: undefined, messages: [], error: undefined });
   },
 
-  openWidget: () => set({ isWidgetOpen: true }),
+  openWidget: () => {
+    localStorage.setItem(WIDGET_SEEN_KEY, "1");
+    set({ isWidgetOpen: true, isWidgetAutoOpened: false, hasSeenWidget: true });
+  },
+
+  autoOpenWidget: () => {
+    const s = get();
+    if (s.hasSeenWidget || s.isWidgetOpen || s.conversationId || s.messages.length > 0) return;
+    localStorage.setItem(WIDGET_SEEN_KEY, "1");
+    set({ isWidgetOpen: true, isWidgetAutoOpened: true, hasSeenWidget: true });
+  },
+
   closeWidget: () => set({ isWidgetOpen: false }),
 }));

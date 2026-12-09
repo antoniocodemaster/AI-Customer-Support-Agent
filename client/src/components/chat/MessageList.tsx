@@ -1,6 +1,25 @@
 import { useEffect, useRef } from "react";
-import { useChatStore } from "../../store/chatStore";
+import { useChatStore, type DisplayMessage } from "../../store/chatStore";
 import { MarkdownMessage } from "../shared/MarkdownMessage";
+
+// Fixed text shown as the first bubble of every chat: instant and free, unlike a model call.
+// It lives only in the UI. It is never sent to the server or saved, so the model and the
+// admin transcripts don't see it (the system prompt already tells the model who it is).
+const GREETING: DisplayMessage = {
+  id: "greeting",
+  role: "assistant",
+  content: [
+    "Hi! I'm the **Acme Gadgets AI assistant**. I can help you with:",
+    "",
+    "- **Orders**: where your order is (try `ORD-1001`)",
+    "- **Shipping**: delivery times and costs",
+    "- **Returns**: what you can send back and how",
+    "- **Warranty**: what's covered",
+    "",
+    "If I can't solve it, I can pass you to a person on our team. How can I help?",
+  ].join("\n"),
+  createdAt: "",
+};
 
 export const MessageList = () => {
   const messages = useChatStore((s) => s.messages);
@@ -11,17 +30,9 @@ export const MessageList = () => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, isSending]);
 
-  if (messages.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-500">
-        Ask about shipping, returns, or an order (try ORD-1001).
-      </div>
-    );
-  }
-
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4">
-      {messages.map((m) => (
+      {[GREETING, ...messages].map((m) => (
         <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
           <div
             className={

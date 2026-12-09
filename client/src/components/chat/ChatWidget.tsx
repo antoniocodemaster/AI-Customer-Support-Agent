@@ -2,6 +2,10 @@ import { useEffect } from "react";
 import { useChatStore } from "../../store/chatStore";
 import { ChatWindow } from "./ChatWindow";
 
+const AUTO_OPEN_DELAY_MS = 5000;
+// Tailwind's `sm` breakpoint. Below it the widget is full screen, so it never opens by itself there.
+const AUTO_OPEN_MEDIA_QUERY = "(min-width: 640px)";
+
 // Floating support widget: a launcher bubble in the corner that opens the chat panel.
 // Full screen on phones, a 380px panel above the bubble from the `sm` breakpoint up.
 export const ChatWidget = () => {
@@ -9,10 +13,34 @@ export const ChatWidget = () => {
   const openWidget = useChatStore((s) => s.openWidget);
   const closeWidget = useChatStore((s) => s.closeWidget);
   const restore = useChatStore((s) => s.restore);
+  const hasSeenWidget = useChatStore((s) => s.hasSeenWidget);
 
   useEffect(() => {
     void restore();
   }, [restore]);
+
+  // Open by itself after 5 seconds of the page being visible, once per browser.
+  // The countdown pauses while the tab is in the background, so nobody "sees" a pop-up in a hidden tab.
+  useEffect(() => {
+    if (hasSeenWidget) return;
+    let timer: number | undefined;
+
+    const fire = () => {
+      if (!window.matchMedia(AUTO_OPEN_MEDIA_QUERY).matches) return;
+      useChatStore.getState().autoOpenWidget();
+    };
+    const onVisibilityChange = () => {
+      window.clearTimeout(timer);
+      timer = document.hidden ? undefined : window.setTimeout(fire, AUTO_OPEN_DELAY_MS);
+    };
+
+    onVisibilityChange();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [hasSeenWidget]);
 
   useEffect(() => {
     if (!isOpen) return;

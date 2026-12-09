@@ -5,6 +5,8 @@ export const MessageInput = () => {
   const [text, setText] = useState("");
   const send = useChatStore((s) => s.send);
   const isSending = useChatStore((s) => s.isSending);
+  // When the widget pops up by itself, don't pull focus (or the phone keyboard) away from the page.
+  const isWidgetAutoOpened = useChatStore((s) => s.isWidgetAutoOpened);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Grow with the content: reset to `auto` so it can also shrink, then fit the content.
@@ -53,7 +55,7 @@ export const MessageInput = () => {
         aria-label="Message"
         // max-h = 4 lines (leading-5 = 1.25rem each) + py-2 padding (1rem) + 1px top and bottom border
         className="max-h-[calc(4*1.25rem+1rem+2px)] flex-1 resize-none overflow-y-auto rounded-xl border border-slate-300 px-4 py-2 text-sm leading-5 outline-none focus:border-indigo-500"
-        autoFocus
+        autoFocus={!isWidgetAutoOpened}
       />
       <button
         type="submit"
