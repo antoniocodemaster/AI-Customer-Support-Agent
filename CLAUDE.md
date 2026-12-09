@@ -2,7 +2,7 @@
 
 ## About This Project
 
-Portfolio project: an AI customer support agent (React storefront with an embedded chat widget → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run: no paid APIs. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
+Portfolio project: an AI customer support agent (React storefront with an embedded chat widget → Express API → hand-written tool-calling loop → local LLM via Ollama, with RAG on Postgres + pgvector). It must cost nothing to run by default: local Ollama, no paid APIs. A paid provider (OpenAI, for the hosted demo) is optional and configured only from env. Its README is aimed at recruiters and founders, so keep it accurate and never claim features, tests or results that don't exist.
 
 ## Working With Me
 

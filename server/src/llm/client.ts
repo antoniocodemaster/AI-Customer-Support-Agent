@@ -9,7 +9,13 @@ export const llm = new OpenAI({
 });
 
 export async function embed(texts: string[]): Promise<number[][]> {
-  const res = await llm.embeddings.create({ model: config.embedding.model, input: texts });
+  // `dimensions` makes OpenAI's text-embedding-3 models return 768 numbers to fit vector(768).
+  // Ollama accepts it too; nomic-embed-text is 768 already.
+  const res = await llm.embeddings.create({
+    model: config.embedding.model,
+    input: texts,
+    dimensions: config.embedding.dimensions,
+  });
   const vectors = res.data.map((d) => d.embedding);
   for (const v of vectors) {
     if (v.length !== config.embedding.dimensions) {

@@ -1,9 +1,11 @@
 import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type MarkdownMessageProps = { content: string };
 
 // Tailwind's reset strips list bullets, bold weights and link colors, so each element is styled here.
 // Raw HTML in the text is not rendered (react-markdown's default), which matters because model output is untrusted.
+// remark-gfm turns bare URLs into links too, since some models write them without [text](url).
 const components: Components = {
   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
@@ -25,5 +27,7 @@ const components: Components = {
 };
 
 export const MarkdownMessage = ({ content }: MarkdownMessageProps) => (
-  <Markdown components={components}>{content}</Markdown>
+  <Markdown remarkPlugins={[remarkGfm]} components={components}>
+    {content}
+  </Markdown>
 );
