@@ -21,4 +21,9 @@ export const config = {
     maxToolRounds: Number(process.env.AGENT_MAX_TOOL_ROUNDS ?? 5),
     historyLimit: Number(process.env.AGENT_HISTORY_LIMIT ?? 20),
   },
+  chat: {
+    dailyLimit: Number(process.env.CHAT_DAILY_LIMIT ?? 20),
+    limitWindowHours: Number(process.env.CHAT_LIMIT_WINDOW_HOURS ?? 24),
+    maxMessageChars: Number(process.env.CHAT_MAX_MESSAGE_CHARS ?? 1000),
+  },
 };

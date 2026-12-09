@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getConversation, sendMessage, type ChatMessage } from "../api/chat";
+import { getChatSettings, getConversation, sendMessage, type ChatMessage } from "../api/chat";
 
 const STORAGE_KEY = "support-agent:conversationId";
 // Set the first time the widget opens, by itself or by the visitor: it pops up on its own only once per browser.
@@ -12,12 +12,15 @@ type ChatState = {
   messages: DisplayMessage[];
   isSending: boolean;
   error?: string;
+  /** Longest message the server accepts, so the input can stop there. Unknown until loaded. */
+  maxMessageChars?: number;
   isWidgetOpen: boolean;
   /** The widget opened by itself (not by a click), so it must not move the visitor's focus. */
   isWidgetAutoOpened: boolean;
   hasSeenWidget: boolean;
   send: (text: string) => Promise<void>;
   restore: () => Promise<void>;
+  loadSettings: () => Promise<void>;
   reset: () => void;
   openWidget: () => void;
   /** Opens the widget unless the visitor has already seen it or has a chat going. */
@@ -72,6 +75,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch {
       localStorage.removeItem(STORAGE_KEY);
       set({ conversationId: undefined, messages: [] });
+    }
+  },
+
+  loadSettings: async () => {
+    if (get().maxMessageChars !== undefined) return;
+    try {
+      const settings = await getChatSettings();
+      set({ maxMessageChars: settings.maxMessageChars });
+    } catch {
+      // Not critical: the server still rejects messages that are too long, with a readable error.
     }
   },
 

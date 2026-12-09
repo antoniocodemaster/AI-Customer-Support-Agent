@@ -7,6 +7,7 @@ export const MessageInput = () => {
   const isSending = useChatStore((s) => s.isSending);
   // When the widget pops up by itself, don't pull focus (or the phone keyboard) away from the page.
   const isWidgetAutoOpened = useChatStore((s) => s.isWidgetAutoOpened);
+  const maxMessageChars = useChatStore((s) => s.maxMessageChars);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Grow with the content: reset to `auto` so it can also shrink, then fit the content.
@@ -51,6 +52,7 @@ export const MessageInput = () => {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
         rows={1}
+        maxLength={maxMessageChars}
         placeholder="Type your question…"
         aria-label="Message"
         // max-h = 4 lines (leading-5 = 1.25rem each) + py-2 padding (1rem) + 1px top and bottom border

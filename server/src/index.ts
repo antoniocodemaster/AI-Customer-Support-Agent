@@ -5,6 +5,9 @@ import { adminRouter } from "./routes/admin";
 import { chatRouter } from "./routes/chat";
 
 const app = express();
+// Behind Caddy (and the Vite proxy) every request comes from this machine. Trust X-Forwarded-For
+// only from loopback proxies, so req.ip is the real visitor and can't be spoofed from outside.
+app.set("trust proxy", "loopback");
 app.use(cors());
 app.use(express.json());
 

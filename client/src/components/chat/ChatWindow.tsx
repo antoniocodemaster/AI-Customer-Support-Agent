@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useChatStore } from "../../store/chatStore";
+import { MarkdownMessage } from "../shared/MarkdownMessage";
 import { MessageInput } from "./MessageInput";
 import { MessageList } from "./MessageList";
 
@@ -11,6 +13,11 @@ type ChatWindowProps = {
 export const ChatWindow = ({ onClose }: ChatWindowProps) => {
   const error = useChatStore((s) => s.error);
   const reset = useChatStore((s) => s.reset);
+  const loadSettings = useChatStore((s) => s.loadSettings);
+
+  useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-slate-50">
@@ -37,7 +44,11 @@ export const ChatWindow = ({ onClose }: ChatWindowProps) => {
         </div>
       </header>
       <MessageList />
-      {error && <div className="bg-red-50 px-4 py-2 text-xs text-red-700">{error}</div>}
+      {error && (
+        <div className="bg-red-50 px-4 py-2 text-xs text-red-700">
+          <MarkdownMessage content={error} />
+        </div>
+      )}
       <MessageInput />
     </div>
   );

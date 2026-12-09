@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit, type AugmentedRequest } from "express-rate-limit";
 import { z } from "zod";
 import { runAgent, type HistoryMessage } from "../agent/runAgent";
 import { config } from "../config";
@@ -6,16 +7,55 @@ import { prisma } from "../db";
 
 export const chatRouter = Router();
 
+const { dailyLimit, limitWindowHours, maxMessageChars } = config.chat;
+const AUTHOR_LINKEDIN_URL = "https://www.linkedin.com/in/antoniocodemaster/";
+
 const chatBody = z.object({
   conversationId: z.string().optional(),
-  message: z.string().trim().min(1).max(4000),
+  message: z
+    .string()
+    .trim()
+    .min(1, "Please type a message.")
+    .max(maxMessageChars, `Messages can be at most ${maxMessageChars.toLocaleString("en-US")} characters.`),
 });
 
-chatRouter.post("/chat", async (req, res, next) => {
+const timeUntil = (date: Date | undefined) => {
+  const minutes = Math.ceil(((date?.getTime() ?? Date.now()) - Date.now()) / 60_000);
+  if (minutes < 60) return `in about ${Math.max(minutes, 1)} minute${minutes > 1 ? "s" : ""}`;
+  const hours = Math.round(minutes / 60);
+  return `in about ${hours} hour${hours > 1 ? "s" : ""}`;
+};
+
+// Each visitor IP gets `dailyLimit` messages per window, counted in memory (resets on restart).
+// Failed requests (invalid input, model errors) don't use up the visitor's quota.
+const chatLimiter = rateLimit({
+  windowMs: limitWindowHours * 60 * 60 * 1000,
+  limit: dailyLimit,
+  skipFailedRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (req, res) => {
+    const { resetTime } = (req as AugmentedRequest).rateLimit;
+    res.status(429).json({
+      // Markdown: the chat renders the link, opening in a new tab.
+      error:
+        `Thanks for trying this demo! To keep costs low, Antonio limits each visitor to ` +
+        `${dailyLimit} messages per day, so you can chat again ${timeUntil(resetTime)}. ` +
+        `Questions or feedback? [Message Antonio on LinkedIn](${AUTHOR_LINKEDIN_URL}).`,
+    });
+  },
+});
+
+// Lets the client cap the textarea at the same length the server accepts.
+chatRouter.get("/chat/settings", (_req, res) => {
+  res.json({ maxMessageChars });
+});
+
+chatRouter.post("/chat", chatLimiter, async (req, res, next) => {
   try {
     const parsed = chatBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request." });
       return;
     }
     const { message } = parsed.data;

@@ -36,6 +36,7 @@ The agent loop is written from scratch rather than taken from an agent framework
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
 - **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds. This happens once per browser, and never if the visitor already opened the chat or has a conversation. The input doesn't take focus when the widget opens this way. To see the pop-up again, remove `support-agent:widgetSeen` from the site's localStorage.
+- **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Provider-agnostic.** The LLM is reached through the OpenAI-compatible API, so switching from local Ollama to a hosted provider is a configuration change.
 - **Zero cost to run.** Chat and embedding models run locally with Ollama. No API keys, no usage bills, and no data leaves the machine.
@@ -203,6 +204,9 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 | `EMBEDDING_DIMENSIONS` | `768` | Must match `vector(...)` in the Prisma schema |
 | `AGENT_MAX_TOOL_ROUNDS` | `5` | Upper bound on tool-calling rounds per reply |
 | `AGENT_HISTORY_LIMIT` | `20` | Messages of history sent to the model |
+| `CHAT_DAILY_LIMIT` | `20` | Messages each visitor IP can send per window (HTTP 429 after that) |
+| `CHAT_LIMIT_WINDOW_HOURS` | `24` | Length of that window, counted from the visitor's first message |
+| `CHAT_MAX_MESSAGE_CHARS` | `1000` | Longest message accepted; the chat input stops at the same length |
 
 ## Project structure
 
