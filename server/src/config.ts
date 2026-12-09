@@ -12,6 +12,7 @@ export const config = {
     baseURL: required("LLM_BASE_URL"),
     apiKey: process.env.LLM_API_KEY || "ollama",
     model: required("LLM_MODEL"),
+    maxOutputTokens: Number(process.env.LLM_MAX_OUTPUT_TOKENS ?? 2000),
   },
   embedding: {
     model: required("EMBEDDING_MODEL"),

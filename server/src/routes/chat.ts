@@ -4,11 +4,11 @@ import { z } from "zod";
 import { runAgent, type HistoryMessage } from "../agent/runAgent";
 import { config } from "../config";
 import { prisma } from "../db";
+import { CONTACT_LINE } from "../demo";
 
 export const chatRouter = Router();
 
 const { dailyLimit, limitWindowHours, maxMessageChars } = config.chat;
-const AUTHOR_LINKEDIN_URL = "https://www.linkedin.com/in/antoniocodemaster/";
 
 const chatBody = z.object({
   conversationId: z.string().optional(),
@@ -16,7 +16,10 @@ const chatBody = z.object({
     .string()
     .trim()
     .min(1, "Please type a message.")
-    .max(maxMessageChars, `Messages can be at most ${maxMessageChars.toLocaleString("en-US")} characters.`),
+    .max(
+      maxMessageChars,
+      `Messages can be at most ${maxMessageChars.toLocaleString("en-US")} characters.`,
+    ),
 });
 
 const timeUntil = (date: Date | undefined) => {
@@ -41,14 +44,22 @@ const chatLimiter = rateLimit({
       error:
         `Thanks for trying this demo! To keep costs low, Antonio limits each visitor to ` +
         `${dailyLimit} messages per day, so you can chat again ${timeUntil(resetTime)}. ` +
-        `Questions or feedback? [Message Antonio on LinkedIn](${AUTHOR_LINKEDIN_URL}).`,
+        CONTACT_LINE,
     });
   },
 });
 
-// Lets the client cap the textarea at the same length the server accepts.
+// Who answers: null when the model runs on this machine (Ollama), otherwise the provider's name.
+const llmHost = new URL(config.llm.baseURL).hostname;
+const llmProvider = ["localhost", "127.0.0.1", "[::1]"].includes(llmHost)
+  ? null
+  : llmHost === "api.openai.com"
+    ? "OpenAI"
+    : llmHost;
+
+// Lets the client cap the textarea at the length the server accepts and name the provider.
 chatRouter.get("/chat/settings", (_req, res) => {
-  res.json({ maxMessageChars });
+  res.json({ maxMessageChars, llmProvider });
 });
 
 chatRouter.post("/chat", chatLimiter, async (req, res, next) => {

@@ -13,16 +13,14 @@ export const ChatWidget = () => {
   const openWidget = useChatStore((s) => s.openWidget);
   const closeWidget = useChatStore((s) => s.closeWidget);
   const restore = useChatStore((s) => s.restore);
-  const hasSeenWidget = useChatStore((s) => s.hasSeenWidget);
 
   useEffect(() => {
     void restore();
   }, [restore]);
 
-  // Open by itself after 5 seconds of the page being visible, once per browser.
+  // Open by itself after 5 seconds of the page being visible, on every page load.
   // The countdown pauses while the tab is in the background, so nobody "sees" a pop-up in a hidden tab.
   useEffect(() => {
-    if (hasSeenWidget) return;
     let timer: number | undefined;
 
     const fire = () => {
@@ -40,7 +38,7 @@ export const ChatWidget = () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [hasSeenWidget]);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;

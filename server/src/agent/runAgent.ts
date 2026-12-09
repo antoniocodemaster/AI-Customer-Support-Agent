@@ -28,12 +28,30 @@ export async function runAgent(
     const response = await llm.chat.completions.create({
       model: config.llm.model,
       messages,
+      // Caps each model call's output (reasoning included) on OpenAI. Ollama ignores this
+      // parameter and only honors the older `max_tokens`, which OpenAI's reasoning models reject.
+      max_completion_tokens: config.llm.maxOutputTokens,
       // On the last round, withhold tools so the model has to answer.
       ...(isLastRound ? {} : { tools: toolDefinitions }),
     });
 
-    const message = response.choices[0]?.message;
+    const choice = response.choices[0];
+    const message = choice?.message;
     if (!message) throw new Error("The model returned no message.");
+
+    // A reasoning model can spend the whole token budget thinking and return no text.
+    if (
+      choice.finish_reason === "length" &&
+      !message.content?.trim() &&
+      !message.tool_calls?.length
+    ) {
+      console.warn(`Reply hit LLM_MAX_OUTPUT_TOKENS (${config.llm.maxOutputTokens}) with no text.`);
+      return {
+        reply: "Sorry, that one took too long to work out. Could you ask it more simply?",
+        toolsUsed,
+        ticketId,
+      };
+    }
 
     const toolCalls = (message.tool_calls ?? []).filter((c) => c.type === "function");
     if (toolCalls.length === 0) {
