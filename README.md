@@ -233,6 +233,27 @@ Then run `npm run ingest` again: vectors from different embedding models can't b
 
 To switch back to Ollama, restore the Ollama values and run `npm run ingest` again. Each switch needs a new ingest: a mismatch doesn't raise an error, the knowledge-base search just returns the wrong chunks.
 
+## Deployment
+
+The live demo runs on a single AWS EC2 instance, with the models on the OpenAI API:
+
+```mermaid
+flowchart LR
+    V["Visitor's browser"] -- "HTTPS" --> C
+    subgraph EC2["AWS EC2 instance"]
+        C["Caddy<br/>(HTTPS, reverse proxy)"] --> P["pm2<br/>Express API + built React client"]
+        P --> DB[("PostgreSQL + pgvector<br/>(Docker Compose)")]
+    end
+    P -- "chat + embeddings" --> O["OpenAI API"]
+```
+
+- **AWS EC2:** one small Linux instance runs the whole app. It needs no GPU, because the models run on the OpenAI API.
+- **Caddy:** serves the domain over HTTPS with automatic certificates and forwards requests to the app.
+- **pm2:** keeps the API and the client running and restarts them if they crash.
+- **PostgreSQL + pgvector in Docker:** the same `docker-compose.yml` as in local development. Schema changes are applied with `prisma migrate deploy`.
+- **Cost and abuse controls:** a hard monthly spend limit on the OpenAI project, a cap on output tokens per model call, and 20 messages per visitor IP a day. Express trusts the proxy on the same machine, so the limit counts the real visitor IP behind Caddy.
+- **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, build the client, `pm2 restart`.
+
 ## Project structure
 
 ```
@@ -266,6 +287,7 @@ To switch back to Ollama, restore the Ollama values and run `npm run ingest` aga
 - [ ] Authentication: staff login for the admin panel, per-customer order access in the chat
 - [ ] Human agents replying to customers from the admin panel
 - [x] Deploy the public demo on a small server, using the OpenAI API
+- [ ] CI/CD with GitHub Actions: type-check and build on every push, deploy from `main`
 
 ## Author
 
