@@ -14,38 +14,18 @@ export const SiteHeader = () => {
     <>
       <header className="sticky top-0 z-40 bg-white shadow-[0_2px_8px_rgba(33,33,33,0.18)]">
         <div className="page-container flex items-center justify-between py-4">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsMenuOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={isMenuOpen}
-              aria-controls="mobile-menu"
-              className="-ml-2 rounded-md p-2 text-slate-700 hover:bg-slate-100 sm:hidden"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                className="h-6 w-6"
-                aria-hidden="true"
-              >
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <a href="#top" aria-label="Acme Gadgets home">
-              <StoreLogo />
-            </a>
-          </div>
-          <nav className="flex items-center gap-6 text-sm font-semibold text-slate-800">
-            <a href="#products" className="hidden hover:text-indigo-600 sm:inline">
+          <a href="#top" aria-label="Acme Gadgets home">
+            <StoreLogo />
+          </a>
+          {/* Desktop navigation. On phones it moves into MobileMenu, opened from the right. */}
+          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-800 sm:flex">
+            <a href="#products" className="hover:text-indigo-600">
               Products
             </a>
-            <a href="#policies" className="hidden hover:text-indigo-600 sm:inline">
+            <a href="#policies" className="hover:text-indigo-600">
               Shipping & returns
             </a>
-            <a href="#faq" className="hidden hover:text-indigo-600 sm:inline">
+            <a href="#faq" className="hover:text-indigo-600">
               FAQ
             </a>
             <button onClick={openWidget} className="hover:text-indigo-600">
@@ -53,11 +33,30 @@ export const SiteHeader = () => {
             </button>
             <Link
               to="/admin"
-              className="hidden rounded-full bg-indigo-600 px-4 py-2 text-white shadow-sm hover:bg-indigo-700 sm:inline-flex"
+              className="rounded-full bg-indigo-600 px-4 py-2 text-white shadow-sm hover:bg-indigo-700"
             >
               Store admin
             </Link>
           </nav>
+          <button
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-menu"
+            className="-mr-2 rounded-md p-2 text-slate-700 hover:bg-slate-100 sm:hidden"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="h-6 w-6"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
         </div>
       </header>
       <MobileMenu isOpen={isMenuOpen} onClose={closeMenu} />

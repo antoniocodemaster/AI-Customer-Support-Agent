@@ -6,9 +6,31 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  /* In-page links (#products, #faq…) glide instead of jumping, unless the OS asks for less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
 /* The storefront's centered content width (like most large stores): one place to change it. */
 @utility page-container {
   @apply mx-auto w-full max-w-[1400px] px-6 lg:px-12;
+}
+
+/* A slow up-and-down drift for the hero's product art (`animate-float`). */
+@theme {
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
 }

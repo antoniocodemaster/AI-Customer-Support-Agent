@@ -13,8 +13,9 @@ const LINKS = [
   { href: "#faq", label: "FAQ" },
 ];
 
-// Slide-in navigation for small screens. It stays mounted so it can animate both in and out;
-// while closed it is `inert`, so its links can't be focused or read by screen readers.
+// Slide-in navigation for small screens, from the right, where its button is. It stays mounted
+// so it can animate both in and out; while closed it is `inert`, so its links can't be focused
+// or read by screen readers.
 // Rendered outside <header>: the header's backdrop-blur would otherwise become the
 // containing block of this `fixed` element and squeeze it into the header's height.
 export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
@@ -53,8 +54,8 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
         id="mobile-menu"
         aria-label="Main"
         className={
-          "fixed inset-y-0 left-0 z-[60] flex w-72 max-w-[80vw] flex-col bg-white shadow-xl transition duration-300 ease-out motion-reduce:transition-none " +
-          (isOpen ? "translate-x-0 opacity-100" : "-translate-x-full opacity-0")
+          "fixed inset-y-0 right-0 z-[60] flex w-72 max-w-[80vw] flex-col bg-white shadow-xl transition duration-300 ease-out motion-reduce:transition-none " +
+          (isOpen ? "translate-x-0 opacity-100" : "translate-x-full opacity-0")
         }
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
@@ -86,7 +87,7 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
               onClick={openChat}
               className="block w-full rounded-lg px-3 py-3 text-left text-base font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             >
-              Track an order
+              Ask our assistant
             </button>
           </li>
           <li>

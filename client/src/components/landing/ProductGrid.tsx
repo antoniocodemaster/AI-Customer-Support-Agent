@@ -1,5 +1,9 @@
-import type { ReactNode } from "react";
+import type { ComponentType } from "react";
 import { ProductCard } from "./ProductCard";
+import { BluetoothSpeakerIcon } from "../../icons/BluetoothSpeakerIcon";
+import { HeadphonesIcon } from "../../icons/HeadphonesIcon";
+import { PhoneCaseIcon } from "../../icons/PhoneCaseIcon";
+import { SmartWatchIcon } from "../../icons/SmartWatchIcon";
 import { UsbCableIcon } from "../../icons/UsbCableIcon";
 import {
   CATEGORY_LABELS,
@@ -12,43 +16,42 @@ const PRODUCTS: {
   name: string;
   price: number;
   category: ProductCategory;
-  emoji?: string;
-  icon?: ReactNode;
+  Image: ComponentType<{ className?: string }>;
   blurb: string;
 }[] = [
   {
     name: "Wireless Headphones",
     price: 89.99,
     category: "audio",
-    emoji: "🎧",
+    Image: HeadphonesIcon,
     blurb: "Over-ear, noise cancelling, 30-hour battery.",
   },
   {
     name: "Smart Watch",
     price: 199,
     category: "wearables",
-    emoji: "⌚",
+    Image: SmartWatchIcon,
     blurb: "Heart rate, sleep tracking and a week of battery.",
   },
   {
     name: "Bluetooth Speaker",
     price: 59.99,
     category: "audio",
-    emoji: "🔊",
+    Image: BluetoothSpeakerIcon,
     blurb: "Pocket-sized, splash resistant, surprisingly loud.",
   },
   {
     name: "Phone Case",
     price: 20,
     category: "accessories",
-    emoji: "📱",
+    Image: PhoneCaseIcon,
     blurb: "Slim, grippy, drop tested.",
   },
   {
     name: "USB-C Cable",
     price: 7.25,
     category: "accessories",
-    icon: <UsbCableIcon className="h-20 w-20" />,
+    Image: UsbCableIcon,
     blurb: "Braided, 2 m, fast charging. Buy two, lose one.",
   },
 ];
@@ -86,8 +89,14 @@ export const ProductGrid = () => {
         </div>
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {visible.map(({ category: _category, ...p }) => (
-          <ProductCard key={p.name} {...p} />
+        {visible.map(({ name, price, blurb, Image }) => (
+          <ProductCard
+            key={name}
+            name={name}
+            price={price}
+            blurb={blurb}
+            image={<Image className="h-28 w-28" />}
+          />
         ))}
       </div>
     </section>
