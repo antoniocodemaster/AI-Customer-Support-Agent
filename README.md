@@ -24,13 +24,13 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 **Storefront with the support agent** (`/`). A demo *Acme Gadgets* store with the agent in a chat widget, the way support chat appears on a real shop. Asked to track an order, the agent calls the `get_order_status` tool and answers from the database record, and the tools it used are shown under each reply. The same chat also has a full-page view at `/chat`.
 
 <p align="center">
-  <img src="docs/screenshots/storefront-chat-widget.webp" alt="Acme Gadgets storefront with the support chat open: the customer asks to track order ORD-1001, and the agent uses the get_order_status tool to reply that it has shipped, with a UPS tracking link" width="900">
+  <img src="docs/screenshots/storefront-chat-widget.webp" alt="Acme Gadgets storefront with illustrated product cards and the support chat open: the customer asks where order ORD-1001 is, and the agent replies that it has shipped with UPS, with a tracking link and a Looked up order chip showing it used the get_order_status tool" width="900">
 </p>
 
 **Company admin panel** (`/admin`). Staff can review conversations, work the ticket queue, and see the same orders the agent reads.
 
 <p align="center">
-  <img src="docs/screenshots/admin-orders.webp" alt="Admin panel Orders page listing four orders with customer, items, total, status and tracking" width="900">
+  <img src="docs/screenshots/admin-orders.webp" alt="Admin panel with a dark sidebar, on the Orders page: four orders with customer, items, total, a colored status badge and tracking" width="900">
 </p>
 
 ---
@@ -40,7 +40,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
-- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ whose answers restate the help-center documents.
+- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. Under it, quick-reply buttons offer common questions until the visitor sends a first message, and each reply shows the tools the agent used as labeled chips. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ whose answers restate the help-center documents.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts. With OpenAI, every model call is also capped by `LLM_MAX_OUTPUT_TOKENS`, and if the project's monthly budget runs out, visitors see a friendly message instead of an error.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Runs on Ollama or OpenAI.** The LLM is reached through the OpenAI-compatible API, so the same code runs on either provider, chosen by environment variables:
