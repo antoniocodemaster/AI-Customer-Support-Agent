@@ -5,6 +5,7 @@ import { formatDateTime } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
 import { TicketStatusButton } from "../../components/admin/TicketStatusButton";
 import { MarkdownMessage } from "../../components/shared/MarkdownMessage";
+import { ArrowLeftIcon } from "../../icons/ArrowLeftIcon";
 
 export const ConversationDetailPage = () => {
   const { id } = useParams();
@@ -17,13 +18,17 @@ export const ConversationDetailPage = () => {
 
   return (
     <section className="max-w-3xl">
-      <Link to="/admin/conversations" className="text-sm text-slate-500 hover:text-slate-800">
-        ← Conversations
+      <Link
+        to="/admin/conversations"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-indigo-600"
+      >
+        <ArrowLeftIcon className="h-4 w-4" />
+        Conversations
       </Link>
 
       {conversation && conversation.id === id && (
         <>
-          <h1 className="mb-1 mt-2 text-2xl font-semibold">Conversation</h1>
+          <h1 className="mt-3 mb-1 text-2xl font-bold tracking-tight">Conversation</h1>
           <p className="mb-6 text-sm text-slate-500">
             Started {formatDateTime(conversation.createdAt)} · {conversation.messages.length}{" "}
             messages · <span className="font-mono">{conversation.id}</span>

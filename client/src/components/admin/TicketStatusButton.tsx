@@ -14,7 +14,7 @@ export const TicketStatusButton = ({ ticketId, status }: TicketStatusButtonProps
       disabled={isLoading}
       onClick={() => void setTicketStatus(ticketId, next)}
       className={
-        "rounded-lg px-3 py-1 text-xs font-medium disabled:opacity-50 " +
+        "rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap disabled:opacity-50 " +
         (next === "resolved"
           ? "bg-emerald-600 text-white hover:bg-emerald-700"
           : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50")

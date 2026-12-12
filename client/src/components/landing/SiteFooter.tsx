@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { StoreLogo } from "./StoreLogo";
+import { StoreLogo } from "../shared/StoreLogo";
 import { useChatStore } from "../../store/chatStore";
 import {
   CATEGORY_LABELS,

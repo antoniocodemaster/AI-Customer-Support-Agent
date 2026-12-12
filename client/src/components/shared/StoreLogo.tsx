@@ -3,7 +3,7 @@ type StoreLogoProps = {
   tone?: "light" | "dark";
 };
 
-// The Acme Gadgets mark and name, shared by the header and footer so they can't drift apart.
+// The Acme Gadgets mark and name, shared by the store header, footer and admin sidebar.
 export const StoreLogo = ({ tone = "light" }: StoreLogoProps) => {
   return (
     <span className="flex items-center gap-2">

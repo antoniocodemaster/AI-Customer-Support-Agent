@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAdminStore } from "../../store/adminStore";
 import { formatDateTime, truncate } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader";
 
 export const ConversationsPage = () => {
   const conversations = useAdminStore((s) => s.conversations);
@@ -14,8 +15,11 @@ export const ConversationsPage = () => {
 
   return (
     <section>
-      <h1 className="mb-6 text-2xl font-semibold">Conversations</h1>
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <AdminPageHeader
+        title="Conversations"
+        description="Every chat customers have had with the support agent. Open one to read the transcript."
+      />
+      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>

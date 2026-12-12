@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAdminStore } from "../../store/adminStore";
 import { formatCurrency, formatDateTime } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader";
 
 export const OrdersPage = () => {
   const orders = useAdminStore((s) => s.orders);
@@ -13,8 +14,11 @@ export const OrdersPage = () => {
 
   return (
     <section>
-      <h1 className="mb-6 text-2xl font-semibold">Orders</h1>
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <AdminPageHeader
+        title="Orders"
+        description="The orders the agent can look up when a customer asks about one."
+      />
+      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>

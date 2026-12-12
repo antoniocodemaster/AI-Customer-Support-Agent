@@ -12,8 +12,9 @@ type StatusBadgeProps = { status: string };
 export const StatusBadge = ({ status }: StatusBadgeProps) => {
   return (
     <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${COLORS[status] ?? "bg-slate-100 text-slate-700"}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${COLORS[status] ?? "bg-slate-100 text-slate-700"}`}
     >
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
       {status}
     </span>
   );

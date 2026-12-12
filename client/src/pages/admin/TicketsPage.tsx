@@ -4,6 +4,7 @@ import { useAdminStore, type TicketFilter } from "../../store/adminStore";
 import { formatDateTime, truncate } from "../../utils/format";
 import { StatusBadge } from "../../components/admin/StatusBadge";
 import { TicketStatusButton } from "../../components/admin/TicketStatusButton";
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader";
 
 const FILTERS: { value: TicketFilter; label: string }[] = [
   { value: "open", label: "Open" },
@@ -23,28 +24,31 @@ export const TicketsPage = () => {
 
   return (
     <section>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Tickets</h1>
-        <div className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-slate-200">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => void setTicketFilter(f.value)}
-              className={
-                "rounded-lg px-3 py-1 text-sm " +
-                (ticketFilter === f.value
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-600 hover:bg-slate-50")
-              }
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Tickets"
+        description="Conversations the agent handed to a human. Mark them resolved once someone has followed up."
+        actions={
+          <div className="flex gap-1 self-start rounded-full bg-white p-1 ring-1 ring-slate-200">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => void setTicketFilter(f.value)}
+                className={
+                  "rounded-full px-4 py-1.5 text-sm font-medium " +
+                  (ticketFilter === f.value
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 hover:bg-slate-50")
+                }
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>

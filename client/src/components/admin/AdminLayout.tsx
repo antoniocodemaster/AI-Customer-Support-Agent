@@ -1,47 +1,102 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAdminStore } from "../../store/adminStore";
+import { StoreLogo } from "../shared/StoreLogo";
+import { ArrowLeftIcon } from "../../icons/ArrowLeftIcon";
+import { BoxIcon } from "../../icons/BoxIcon";
+import { ChatBubbleIcon } from "../../icons/ChatBubbleIcon";
+import { GridIcon } from "../../icons/GridIcon";
+import { TicketIcon } from "../../icons/TicketIcon";
 
 const NAV = [
-  { to: "/admin", label: "Overview", end: true },
-  { to: "/admin/conversations", label: "Conversations", end: false },
-  { to: "/admin/tickets", label: "Tickets", end: false },
-  { to: "/admin/orders", label: "Orders", end: false },
+  { to: "/admin", label: "Overview", end: true, Icon: GridIcon },
+  { to: "/admin/conversations", label: "Conversations", end: false, Icon: ChatBubbleIcon },
+  { to: "/admin/tickets", label: "Tickets", end: false, Icon: TicketIcon },
+  { to: "/admin/orders", label: "Orders", end: false, Icon: BoxIcon },
 ];
 
+// Dark sidebar from the `md` breakpoint up, matching the store's dark hero and footer.
+// Below it, the sidebar becomes a top bar and the nav a row of tabs that scrolls sideways.
 export const AdminLayout = () => {
   const error = useAdminStore((s) => s.error);
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+
+  // On phones the tabs scroll sideways: keep the current page's tab in view.
+  // NavLink marks it with aria-current="page". No-op on desktop, where every tab already fits.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white p-4">
-        <div className="mb-6">
-          <p className="text-sm font-semibold">Acme Gadgets</p>
-          <p className="text-xs text-slate-500">Support admin</p>
+    <div className="min-h-screen bg-slate-50 text-slate-900 md:flex">
+      <aside className="bg-slate-950 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col">
+        <div className="flex items-center justify-between px-5 py-4 md:block md:px-6 md:py-7">
+          <Link to="/admin" aria-label="Support admin overview">
+            <StoreLogo tone="dark" />
+          </Link>
+          <p className="mt-3 hidden text-xs font-semibold tracking-wide text-indigo-300 uppercase md:block">
+            Support admin
+          </p>
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white md:hidden"
+          >
+            <ArrowLeftIcon className="h-4 w-4" />
+            Back to store
+          </Link>
         </div>
-        <nav className="flex flex-col gap-1">
-          {NAV.map((item) => (
+
+        <nav
+          ref={navRef}
+          aria-label="Admin"
+          className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-4 md:pb-0"
+        >
+          {NAV.map(({ to, label, end, Icon }) => (
             <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
+              key={to}
+              to={to}
+              end={end}
               className={({ isActive }) =>
-                "rounded-lg px-3 py-2 text-sm " +
+                "group flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition motion-reduce:transition-none " +
                 (isActive
-                  ? "bg-indigo-50 font-medium text-indigo-700"
-                  : "text-slate-600 hover:bg-slate-50")
+                  ? "bg-white/10 text-white"
+                  : "text-slate-400 hover:bg-white/5 hover:text-white")
               }
             >
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={
+                      "h-5 w-5 " +
+                      (isActive ? "text-indigo-300" : "text-slate-500 group-hover:text-slate-300")
+                    }
+                  />
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <Link to="/" className="mt-auto text-xs text-slate-500 hover:text-slate-800">
-          ← Customer chat
-        </Link>
+
+        <div className="mt-auto hidden p-4 md:block">
+          <Link
+            to="/"
+            className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 ring-1 ring-white/10 hover:bg-white/5 hover:text-white"
+          >
+            <ArrowLeftIcon className="h-4 w-4" />
+            Back to the store
+          </Link>
+        </div>
       </aside>
-      <main className="min-w-0 flex-1 p-8">
+
+      <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-10">
         {error && (
-          <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200">
+            {error}
+          </div>
         )}
         <Outlet />
       </main>

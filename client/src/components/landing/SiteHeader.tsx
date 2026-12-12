@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useCallback, useState } from "react";
 import { useChatStore } from "../../store/chatStore";
-import { StoreLogo } from "./StoreLogo";
+import { StoreLogo } from "../shared/StoreLogo";
 import { MobileMenu } from "./MobileMenu";
 
 export const SiteHeader = () => {
