@@ -49,7 +49,7 @@ cd server && npx prisma migrate dev  # after schema changes
 
 ## Gotchas
 
-- Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
+- Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` and `FaqSection.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.
 - Prisma is pinned to v6 on purpose. Prisma has no `vector` type, so the column is `Unsupported(...)` and queried with raw SQL.

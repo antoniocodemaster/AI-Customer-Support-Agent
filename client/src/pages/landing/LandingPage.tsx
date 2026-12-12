@@ -1,5 +1,5 @@
 import { ChatWidget } from "../../components/chat/ChatWidget";
-import { DemoBanner } from "../../components/landing/DemoBanner";
+import { FaqSection } from "../../components/landing/FaqSection";
 import { Hero } from "../../components/landing/Hero";
 import { PolicyStrip } from "../../components/landing/PolicyStrip";
 import { ProductGrid } from "../../components/landing/ProductGrid";
@@ -10,12 +10,12 @@ import { SiteHeader } from "../../components/landing/SiteHeader";
 export const LandingPage = () => {
   return (
     <div className="min-h-screen bg-white">
-      <DemoBanner />
       <SiteHeader />
       <main>
         <Hero />
         <ProductGrid />
         <PolicyStrip />
+        <FaqSection />
       </main>
       <SiteFooter />
       <ChatWidget />

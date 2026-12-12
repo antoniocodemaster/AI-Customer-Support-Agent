@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect } from "react";
 import { useChatStore } from "../../store/chatStore";
 
@@ -9,6 +10,7 @@ type MobileMenuProps = {
 const LINKS = [
   { href: "#products", label: "Products" },
   { href: "#policies", label: "Shipping & returns" },
+  { href: "#faq", label: "FAQ" },
 ];
 
 // Slide-in navigation for small screens. It stays mounted so it can animate both in and out;
@@ -86,6 +88,15 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
             >
               Track an order
             </button>
+          </li>
+          <li>
+            <Link
+              to="/admin"
+              onClick={onClose}
+              className="block rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+            >
+              Store admin
+            </Link>
           </li>
         </ul>
       </nav>

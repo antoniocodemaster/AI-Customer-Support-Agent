@@ -7,3 +7,8 @@
     cursor: pointer;
   }
 }
+
+/* The storefront's centered content width (like most large stores): one place to change it. */
+@utility page-container {
+  @apply mx-auto w-full max-w-[1400px] px-6 lg:px-12;
+}

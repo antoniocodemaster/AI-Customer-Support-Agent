@@ -1,5 +1,7 @@
+import { Link } from "react-router";
 import { useCallback, useState } from "react";
 import { useChatStore } from "../../store/chatStore";
+import { StoreLogo } from "./StoreLogo";
 import { MobileMenu } from "./MobileMenu";
 
 export const SiteHeader = () => {
@@ -10,8 +12,8 @@ export const SiteHeader = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="flex items-center justify-between px-6 lg:px-12 2xl:px-20 py-4">
+      <header className="sticky top-0 z-40 bg-white shadow-[0_2px_8px_rgba(33,33,33,0.18)]">
+        <div className="page-container flex items-center justify-between py-4">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsMenuOpen(true)}
@@ -32,28 +34,29 @@ export const SiteHeader = () => {
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <a href="#top" className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-                A
-              </span>
-              <span className="text-lg font-semibold tracking-tight text-slate-900">
-                Acme Gadgets
-              </span>
+            <a href="#top" aria-label="Acme Gadgets home">
+              <StoreLogo />
             </a>
           </div>
-          <nav className="flex items-center gap-6 text-sm text-slate-600">
-            <a href="#products" className="hidden hover:text-slate-900 sm:inline">
+          <nav className="flex items-center gap-6 text-sm font-semibold text-slate-800">
+            <a href="#products" className="hidden hover:text-indigo-600 sm:inline">
               Products
             </a>
-            <a href="#policies" className="hidden hover:text-slate-900 sm:inline">
+            <a href="#policies" className="hidden hover:text-indigo-600 sm:inline">
               Shipping & returns
             </a>
-            <button
-              onClick={openWidget}
-              className="rounded-full bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700"
-            >
+            <a href="#faq" className="hidden hover:text-indigo-600 sm:inline">
+              FAQ
+            </a>
+            <button onClick={openWidget} className="hover:text-indigo-600">
               Help
             </button>
+            <Link
+              to="/admin"
+              className="hidden rounded-full bg-indigo-600 px-4 py-2 text-white shadow-sm hover:bg-indigo-700 sm:inline-flex"
+            >
+              Store admin
+            </Link>
           </nav>
         </div>
       </header>

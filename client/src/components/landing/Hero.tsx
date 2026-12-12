@@ -4,8 +4,8 @@ export const Hero = () => {
   const openWidget = useChatStore((s) => s.openWidget);
 
   return (
-    <section id="top" className="bg-gradient-to-b from-indigo-50 to-white">
-      <div className="grid items-center gap-12 px-6 lg:px-12 2xl:px-20 py-20 md:grid-cols-2">
+    <section id="top" className="bg-gradient-to-br from-indigo-50 via-white to-indigo-100">
+      <div className="page-container grid items-center gap-12 py-16 md:grid-cols-2 lg:py-24">
         <div>
           <p className="text-sm font-semibold tracking-wide text-indigo-600 uppercase">
             New season, same great gear

@@ -40,7 +40,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents are chunked, embedded and stored in PostgreSQL with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
-- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way.
+- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ whose answers restate the help-center documents.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts. With OpenAI, every model call is also capped by `LLM_MAX_OUTPUT_TOKENS`, and if the project's monthly budget runs out, visitors see a friendly message instead of an error.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Runs on Ollama or OpenAI.** The LLM is reached through the OpenAI-compatible API, so the same code runs on either provider, chosen by environment variables:
@@ -115,7 +115,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database. |
 | **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
 | **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
-| **Storefront content mirrors the agent's data** | The demo store's products, prices and policies are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
+| **Storefront content mirrors the agent's data** | The demo store's products, prices, policies and FAQ answers are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
 | **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
 ## Tech stack
@@ -184,7 +184,7 @@ cd client && npm install && npm run dev
 
 Each reply shows which tools the agent used.
 
-Then open the company admin panel at **http://localhost:5173/admin** to see the conversation, the ticket it opened, and the orders. Resolve the ticket from the Tickets page.
+Then open the company admin panel at **http://localhost:5173/admin** (or click **Store admin** in the store's menu) to see the conversation, the ticket it opened, and the orders. Resolve the ticket from the Tickets page.
 
 > The admin panel has no login yet, so on the live demo anyone can open it, including the chat transcripts of other visitors. A staff login is on the roadmap.
 
