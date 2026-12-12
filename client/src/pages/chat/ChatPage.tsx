@@ -18,10 +18,10 @@ export const ChatPage = () => {
       </div>
       <div className="flex gap-4 text-xs text-slate-500">
         <Link to="/" className="hover:text-slate-800">
-          ← Acme Gadgets store
+          ← Back to the store
         </Link>
         <Link to="/admin" className="hover:text-slate-800">
-          Company admin panel →
+          Store admin →
         </Link>
       </div>
     </main>

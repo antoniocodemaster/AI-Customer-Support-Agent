@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useChatStore } from "../../store/chatStore";
+import { SendIcon } from "../../icons/SendIcon";
 
 export const MessageInput = () => {
   const [text, setText] = useState("");
@@ -56,16 +57,18 @@ export const MessageInput = () => {
         placeholder="Type your question…"
         aria-label="Message"
         // max-h = 4 lines (leading-5 = 1.25rem each) + py-2 padding (1rem) + 1px top and bottom border
-        className="max-h-[calc(4*1.25rem+1rem+2px)] flex-1 resize-none overflow-y-auto rounded-xl border border-slate-300 px-4 py-2 text-sm leading-5 outline-none focus:border-indigo-500"
+        className="max-h-[calc(4*1.25rem+1rem+2px)] flex-1 resize-none overflow-y-auto rounded-[19px] border border-transparent bg-slate-100 px-4 py-2 text-sm leading-5 outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
         autoFocus={!isWidgetAutoOpened}
       />
       <button
         type="submit"
         disabled={isSending || !text.trim()}
-        // Same height as a one-line textarea (border + py-2 + leading-5), so they line up
-        className="rounded-xl border border-transparent bg-indigo-600 px-4 py-2 text-sm leading-5 font-medium text-white disabled:opacity-50"
+        aria-label="Send message"
+        title="Send"
+        // A circle as tall as a one-line textarea (1px borders + py-2 + leading-5 = 38px), so they line up
+        className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-slate-300 disabled:shadow-none"
       >
-        Send
+        <SendIcon className="h-[18px] w-[18px]" />
       </button>
     </form>
   );
