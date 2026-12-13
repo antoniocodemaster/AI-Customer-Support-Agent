@@ -24,7 +24,8 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/knowledge/`: Markdown documents embedded by `npm run ingest`
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel)
-- `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). No auth yet: local use only
+- `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session
+- `server/src/auth/` + `server/src/routes/auth.ts` + `client/src/store/authStore.ts`: database-session auth (httpOnly cookie, scrypt, Resend reset emails; console fallback when `RESEND_API_KEY` is empty)
 - `client/CLAUDE.md`: React standards and the client folder structure
 
 ## Standards

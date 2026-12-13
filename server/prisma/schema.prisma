@@ -9,6 +9,50 @@ datasource db {
   extensions = [vector]
 }
 
+
+// Staff accounts for the admin panel. Anyone can sign up: the panel is a public demo.
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique // stored lowercase
+  passwordHash        String // scrypt, "salt:hash" in hex
+  createdAt           DateTime             @default(now())
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+// A logged-in browser. The cookie holds a random token; only its SHA-256 hash is stored,
+// so a leaked database can't be used to log in. Logging out deletes the row.
+model Session {
+  id        String   @id // SHA-256 of the cookie token, hex
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// One-time password reset link. Like sessions, only the token's hash is stored.
+model PasswordResetToken {
+  id        String    @id // SHA-256 of the emailed token, hex
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// Embedding size must match EMBEDDING_DIMENSIONS (768 for nomic-embed-text).
+model DocumentChunk {
+  id        String                      @id @default(cuid())
+  source    String
+  content   String
+  embedding Unsupported("vector(768)")?
+  createdAt DateTime                    @default(now())
+}
+
 model Conversation {
   id        String    @id @default(cuid())
   createdAt DateTime  @default(now())
@@ -45,13 +89,4 @@ model Ticket {
   reason         String
   status         String       @default("open")
   createdAt      DateTime     @default(now())
-}
-
-// Embedding size must match EMBEDDING_DIMENSIONS (768 for nomic-embed-text).
-model DocumentChunk {
-  id        String                      @id @default(cuid())
-  source    String
-  content   String
-  embedding Unsupported("vector(768)")?
-  createdAt DateTime                    @default(now())
 }

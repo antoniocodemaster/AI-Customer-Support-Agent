@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { config } from "./config";
 import { CONTACT_LINE } from "./demo";
 import { adminRouter } from "./routes/admin";
+import { authRouter } from "./routes/auth";
 import { chatRouter } from "./routes/chat";
 
 const app = express();
@@ -17,6 +18,7 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, model: config.llm.model, baseURL: config.llm.baseURL });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api", chatRouter);
 app.use("/api/admin", adminRouter);
 

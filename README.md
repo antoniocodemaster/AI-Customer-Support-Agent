@@ -43,6 +43,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 - **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. Under it, quick-reply buttons offer common questions until the visitor sends a first message, and each reply shows the tools the agent used as labeled chips. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ whose answers restate the help-center documents.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts. With OpenAI, every model call is also capped by `LLM_MAX_OUTPUT_TOKENS`, and if the project's monthly budget runs out, visitors see a friendly message instead of an error.
 - **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
+- **Public, read-only admin with real auth.** Anyone can browse the admin panel. Changing anything (resolving or reopening a ticket) needs an account: a logged-out visitor who clicks an action gets a dialog to log in, create an account or reset their password, and the action runs once they're in. The server enforces it, not just the UI: every admin route that isn't a read returns 401 without a valid session. Sessions are stored in Postgres behind an httpOnly cookie, passwords are hashed with scrypt, and password reset links are emailed through [Resend](https://resend.com), work once and expire after 30 minutes.
 - **Runs on Ollama or OpenAI.** The LLM is reached through the OpenAI-compatible API, so the same code runs on either provider, chosen by environment variables:
   - **Ollama (default, free):** chat and embedding models run locally. No API keys, no usage bills, and no data leaves the machine.
   - **OpenAI API:** `gpt-4.1-mini` and `text-embedding-3-small`, for a server without a GPU, such as a hosted demo.
@@ -116,6 +117,8 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
 | **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
 | **Storefront content mirrors the agent's data** | The demo store's products, prices, policies and FAQ answers are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
+| **Database sessions instead of JWT** | One server and one database, so JWT's main benefit (checking a token without a database) doesn't apply, and revoking a JWT early needs extra machinery. A session is a random token in an httpOnly cookie, and the database keeps only its SHA-256 hash. Logging out deletes the row, and a password reset deletes all of the user's sessions. A mobile app could send the same token in an `Authorization: Bearer` header. |
+| **Auth that doesn't leak who has an account** | Login answers "wrong email or password" for both cases and runs a password check even for unknown emails, so timing gives nothing away. "Forgot password" always answers the same way. Login, sign-up and reset are rate-limited per IP. |
 | **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
 ## Tech stack
@@ -123,7 +126,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | Area | Technologies |
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown + remark-gfm |
-| **Backend** | Node.js, Express 5, TypeScript, Prisma, zod |
+| **Backend** | Node.js, Express 5, TypeScript, Prisma, zod, Resend (password reset emails) |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama with `gpt-oss:20b` (chat + tool calling) and `nomic-embed-text` (embeddings), or the OpenAI API with `gpt-4.1-mini` and `text-embedding-3-small`; both through the `openai` SDK |
 
@@ -184,9 +187,11 @@ cd client && npm install && npm run dev
 
 Each reply shows which tools the agent used.
 
-Then open the company admin panel at **http://localhost:5173/admin** (or click **Store admin** in the store's menu) to see the conversation, the ticket it opened, and the orders. Resolve the ticket from the Tickets page.
+Then open the company admin panel at **http://localhost:5173/admin** (or click **Store admin** in the store's menu) to see the conversation, the ticket it opened, and the orders. To resolve the ticket from the Tickets page, create an account in the dialog that opens.
 
-> The admin panel has no login yet, so on the live demo anyone can open it, including the chat transcripts of other visitors. A staff login is on the roadmap.
+To try password reset locally, click **Forgot password?** in the login dialog. Without `RESEND_API_KEY`, no email is sent: the server prints it, reset link included, in its terminal.
+
+> The admin panel is public and read-only for visitors, so on the live demo anyone can read other visitors' chat transcripts. The chat says so under the message box.
 
 ### Formatting
 
@@ -217,6 +222,9 @@ All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
 | `CHAT_DAILY_LIMIT` | `20` | Messages each visitor IP can send per window (HTTP 429 after that) |
 | `CHAT_LIMIT_WINDOW_HOURS` | `24` | Length of that window, counted from the visitor's first message |
 | `CHAT_MAX_MESSAGE_CHARS` | `1000` | Longest message accepted; the chat input stops at the same length |
+| `APP_URL` | `http://localhost:5173` | Public address of the client. Password reset links point here; an `https://` URL makes the session cookie Secure |
+| `RESEND_API_KEY` | (empty) | Sends password reset emails through Resend. Empty: the email is printed in the server console instead |
+| `EMAIL_FROM` | (none) | Sender of those emails, on a domain verified in Resend. Required when `RESEND_API_KEY` is set |
 
 ### Using OpenAI instead of Ollama
 
@@ -251,6 +259,7 @@ flowchart LR
 - **Caddy:** serves the domain over HTTPS with automatic certificates and forwards requests to the app.
 - **pm2:** keeps the API and the client running and restarts them if they crash.
 - **PostgreSQL + pgvector in Docker:** the same `docker-compose.yml` as in local development. Schema changes are applied with `prisma migrate deploy`.
+- **Auth settings:** `APP_URL=https://ai-support-agent.antonioflores.me`, so reset links point at the live site and the session cookie is HTTPS-only, plus a Resend API key used only by this app.
 - **Cost and abuse controls:** a hard monthly spend limit on the OpenAI project, a cap on output tokens per model call, and 20 messages per visitor IP a day. Express trusts the proxy on the same machine, so the limit counts the real visitor IP behind Caddy.
 - **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, build the client, `pm2 restart`.
 
@@ -261,7 +270,7 @@ flowchart LR
 │   └── src/
 │       ├── pages/           Route-level pages, by feature (landing/, chat/, admin/)
 │       ├── components/      Components, by feature (landing/, chat/, admin/, shared/)
-│       ├── store/           Zustand stores (chat, admin)
+│       ├── store/           Zustand stores (chat, admin, auth)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       ├── icons/           Hand-drawn SVG icons
 │       └── utils/           Formatting helpers
@@ -270,6 +279,8 @@ flowchart LR
 │   ├── knowledge/           Help-center documents (RAG source)
 │   └── src/
 │       ├── agent/           Agent loop, system prompt, tool definitions
+│       ├── auth/            Password hashing, sessions, the requireAuth middleware
+│       ├── email/           Email sending (Resend, or the console locally)
 │       ├── tools/           Tool implementations
 │       ├── llm/             OpenAI-compatible client, embeddings
 │       ├── routes/          HTTP endpoints
@@ -284,7 +295,9 @@ flowchart LR
 - [ ] Automated tests for tools, the agent loop and the API
 - [ ] Persist tool calls for observability and a conversation inspector
 - [ ] Hybrid search (vector + full-text) and an HNSW index
-- [ ] Authentication: staff login for the admin panel, per-customer order access in the chat
+- [x] Authentication for the admin panel: sign-up, login, logout and password reset by email
+- [ ] Per-customer order access in the chat
+- [ ] Roles: separate demo accounts from real staff
 - [ ] Human agents replying to customers from the admin panel
 - [x] Deploy the public demo on a small server, using the OpenAI API
 - [ ] CI/CD with GitHub Actions: type-check and build on every push, deploy from `main`
