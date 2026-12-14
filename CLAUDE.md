@@ -13,7 +13,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
   - changing the database: `prisma migrate`, `db seed`, `npm run ingest`
   - git: `git add`, `git commit`, `git push`
 - **Commits and PRs are mine alone.** Never add `Co-Authored-By: Claude`, "Generated with Claude Code" or any other AI attribution to commit messages, the commit commands you give me, or PR descriptions.
-- **You may run** read-only checks, type-checks and the tests without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client), `npm test` (server). The tests write only to the `support_agent_test` database, never the dev one.
+- **You may run** read-only checks, type-checks and the tests without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client), `npm test` (server and client). The server tests write only to the `support_agent_test` database, never the dev one; the client tests need no server or database.
 - These rules are also enforced by deny rules in `.claude/settings.json`.
 
 ## Key Directories
@@ -27,7 +27,8 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session
 - `server/src/auth/` + `server/src/routes/auth.ts` + `client/src/store/authStore.ts`: database-session auth (httpOnly cookie, scrypt, Resend reset emails; console fallback when `RESEND_API_KEY` is empty)
-- Server tests: `*.test.ts` next to the file they test (Vitest + supertest); shared helpers (database reset, test users, the test-database guard) in `server/src/test/`. The client has no tests yet
+- Server tests: `*.test.ts` next to the file they test (Vitest + supertest); shared helpers (database reset, test users, the test-database guard) in `server/src/test/`
+- Client tests: `*.test.ts(x)` next to the file they test (Vitest + React Testing Library in jsdom); setup and helpers in `client/src/test/`. Conventions in `client/CLAUDE.md`
 - `client/CLAUDE.md`: React standards and the client folder structure
 
 ## Standards
@@ -39,7 +40,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - Vector queries use parameterized `$queryRaw` / `$executeRaw`. Never build SQL with string concatenation.
 - Client state goes in Zustand, styling in Tailwind classes.
 - When behavior or setup changes, update the README in the same change.
-- Tests never call a real model: mock `../llm/client` (scripted chat responses, fixed embedding vectors). A behavior change in the agent loop, tools, auth or admin routes comes with a test, and `npm test` passes before the change is done.
+- Tests never call a real model: mock `../llm/client` (scripted chat responses, fixed embedding vectors). A behavior change in the agent loop, tools, auth or admin routes comes with a test, and so does one in a client store or in the chat, login or reset components. `npm test` passes in each package changed before the change is done.
 
 ## Common Commands (I run these)
 
@@ -51,6 +52,7 @@ cd server && npm run ingest          # re-embed server/knowledge/
 cd server && npx prisma migrate dev  # after schema changes
 cd server && npm test                # all server tests (needs Postgres running and the test database)
 cd server && npm run test:watch      # re-runs affected tests on every save
+cd client && npm test                # all client tests (no server or database needed)
 cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_agent_test npx prisma migrate deploy  # after schema changes, for the test database
 ```
 

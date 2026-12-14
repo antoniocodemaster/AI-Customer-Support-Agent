@@ -50,7 +50,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 
   The chat header shows which one is answering ("runs locally" or "powered by OpenAI").
 - **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
-- **Automated server tests.** [Vitest](https://vitest.dev) unit tests for tool-argument validation and the agent loop (run against a scripted fake model), plus API and database tests for RAG retrieval, sign-up, login, logout, password reset and the admin auth guard. They need no model and no API key, and they run against a separate test database. The client has no automated tests yet.
+- **Automated tests, server and client.** On the server, [Vitest](https://vitest.dev) unit tests for tool-argument validation and the agent loop (run against a scripted fake model), plus API and database tests for RAG retrieval, sign-up, login, logout, password reset and the admin auth guard. They need no model and no API key, and they run against a separate test database. On the client, tests for the Zustand stores and the main components with [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), including the login-then-continue flow and the sanitizing of model replies before they are shown.
 
 ## Architecture
 
@@ -129,7 +129,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown + remark-gfm |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod, Resend (password reset emails) |
-| **Testing** | Vitest, supertest |
+| **Testing** | Vitest, supertest, React Testing Library, jsdom |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama with `gpt-oss:20b` (chat + tool calling) and `nomic-embed-text` (embeddings), or the OpenAI API with `gpt-4.1-mini` and `text-embedding-3-small`; both through the `openai` SDK |
 
@@ -210,7 +210,11 @@ npm run format:check
 
 ### Testing
 
-The server has automated tests ([Vitest](https://vitest.dev) and [supertest](https://github.com/ladjs/supertest)). They never call a model: the LLM and the embeddings are replaced by fakes, so no Ollama, OpenAI key or money is needed.
+Both the server and the client have automated tests, run with [Vitest](https://vitest.dev). They never call a model: the LLM and the embeddings are replaced by fakes, so no Ollama, OpenAI key or money is needed.
+
+#### Server
+
+The server tests also use [supertest](https://github.com/ladjs/supertest), which sends requests to the Express app in memory.
 
 | Kind | What it checks | Needs |
 |---|---|---|
@@ -237,6 +241,25 @@ npm test
 ```
 
 `npm run test:watch` runs the affected tests again on every save.
+
+#### Client
+
+The client tests run in [jsdom](https://github.com/jsdom/jsdom), a simulated browser, with [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/): components are found and used the way a visitor would, by their role, label or text. The API calls are replaced by fakes, so no server, database or browser is needed.
+
+| Kind | What it checks |
+|---|---|
+| **Fetch helper and stores** | The shared `request` helper's errors and JSON handling. The chat store: sending messages, errors, restoring a saved conversation, the message limit. The auth store: login, sign-up, logout and password reset. The admin store: loading states, the ticket filter, and an admin action that runs after logging in, including when the session expired on the server |
+| **Chat components** | Sending a message (Enter and the button, Shift+Enter for a new line, no blank messages, no second message while the assistant answers), the starter questions, the tool and ticket chips under a reply, and when the chat widget opens by itself (after 5 seconds on a wide screen, never on a phone or after the visitor closed it) |
+| **Model replies** | Markdown from the model is rendered safely: HTML such as `<script>` or `<img onerror>` doesn't become elements, `javascript:` links lose their target, and links open in a new tab with `noopener` |
+| **Admin** | A logged-out visitor resolves a ticket by logging in through the dialog, without a second click. Wrong passwords, closing the dialog, sign-up and forgot password. The password reset page with a valid, expired or missing link |
+
+From `client/`:
+
+```bash
+npm test
+```
+
+`npm run test:watch` works here too.
 
 ## Configuration
 
@@ -306,7 +329,8 @@ flowchart LR
 │       ├── store/           Zustand stores (chat, admin, auth)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       ├── icons/           Hand-drawn SVG icons
-│       └── utils/           Formatting helpers
+│       ├── utils/           Formatting helpers
+│       └── test/            Test setup and helpers
 ├── server/                  Express API
 │   ├── prisma/              Schema, migrations, seed data
 │   ├── knowledge/           Help-center documents (RAG source)
@@ -326,7 +350,7 @@ flowchart LR
 
 - [ ] Stream responses token by token (Server-Sent Events)
 - [x] Automated server tests: tool-argument validation, the agent loop against a fake model, the RAG retrieval query, sign-up, login, logout, password reset and the admin auth guard
-- [ ] Automated tests for the client (stores and components)
+- [x] Automated client tests: the fetch helper, the chat, auth and admin stores, and the chat, login and password reset components
 - [ ] Model behavior evals, run on demand against the real model (Ollama or OpenAI) and reported as scores, apart from `npm test`:
   - [ ] Tool choice: a fixed set of questions, each with the tool the agent should call (or none), and the arguments it should pass
   - [ ] Retrieval quality: questions with the help-center document that should come back, scored by how often it is in the top results with the real embedding model
