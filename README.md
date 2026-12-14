@@ -50,6 +50,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 
   The chat header shows which one is answering ("runs locally" or "powered by OpenAI").
 - **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
+- **Automated tests, server and client.** On the server, [Vitest](https://vitest.dev) unit tests for tool-argument validation and the agent loop (run against a scripted fake model), plus API and database tests for RAG retrieval, sign-up, login, logout, password reset and the admin auth guard. They need no model and no API key, and they run against a separate test database. On the client, tests for the Zustand stores and the main components with [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), including the login-then-continue flow and the sanitizing of model replies before they are shown.
 
 ## Architecture
 
@@ -119,6 +120,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | **Storefront content mirrors the agent's data** | The demo store's products, prices, policies and FAQ answers are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
 | **Database sessions instead of JWT** | One server and one database, so JWT's main benefit (checking a token without a database) doesn't apply, and revoking a JWT early needs extra machinery. A session is a random token in an httpOnly cookie, and the database keeps only its SHA-256 hash. Logging out deletes the row, and a password reset deletes all of the user's sessions. A mobile app could send the same token in an `Authorization: Bearer` header. |
 | **Auth that doesn't leak who has an account** | Login answers "wrong email or password" for both cases and runs a password check even for unknown emails, so timing gives nothing away. "Forgot password" always answers the same way. Login, sign-up and reset are rate-limited per IP. |
+| **A fake model in the tests** | The model is the one part that gives different answers each run and costs money. The tests replace it with scripted responses, so the loop, the tools and the retrieval SQL are checked offline, for free, with the same result every time. How well the real model answers is a separate question for an evaluation suite (see the roadmap). |
 | **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
 ## Tech stack
@@ -127,6 +129,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown + remark-gfm |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod, Resend (password reset emails) |
+| **Testing** | Vitest, supertest, React Testing Library, jsdom |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama with `gpt-oss:20b` (chat + tool calling) and `nomic-embed-text` (embeddings), or the OpenAI API with `gpt-4.1-mini` and `text-embedding-3-small`; both through the `openai` SDK |
 
@@ -205,6 +208,59 @@ npm run format
 npm run format:check
 ```
 
+### Testing
+
+Both the server and the client have automated tests, run with [Vitest](https://vitest.dev). They never call a model: the LLM and the embeddings are replaced by fakes, so no Ollama, OpenAI key or money is needed.
+
+#### Server
+
+The server tests also use [supertest](https://github.com/ladjs/supertest), which sends requests to the Express app in memory.
+
+| Kind | What it checks | Needs |
+|---|---|---|
+| **Unit** | Tool arguments from the model: invalid JSON, missing or wrong fields, unknown tools, extra keys dropped. Password hashing, session tokens and cookie parsing, document chunking, the embedding dimension check | Nothing |
+| **Agent loop** | `runAgent` against a scripted fake model: tool results are sent back, several tool calls in one reply, escalation tickets, tool errors, the cap on tool rounds, and the token-limit fallback | Nothing |
+| **RAG retrieval** | The pgvector query, with hand-made vectors: the closest chunk comes first, results are ranked by similarity, the result limit, chunks without an embedding, an empty knowledge base | Test database |
+| **Auth API** | Sign-up, login, logout and password reset through the real routes: httpOnly cookies, only token hashes stored, the same answer for a wrong password and an unknown email, expired sessions, one-time and expiring reset links, all sessions ended by a reset, two simultaneous resets with one link, and the rate limits | Test database |
+| **Admin guard** | Reads are public. Every other method on any `/api/admin` path is refused without a session, including paths that don't exist yet | Test database |
+
+The database tests empty their tables before each test, so they use their own database, `support_agent_test`, in the same Postgres container. Its settings are in `server/.env.test`, and the tests refuse to run against a database whose name doesn't end in `_test`. Create it once, with Postgres running:
+
+```bash
+docker compose exec db createdb -U postgres support_agent_test
+```
+
+```bash
+cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_agent_test npx prisma migrate deploy
+```
+
+Run the second command again after every schema change. Then, from `server/`:
+
+```bash
+npm test
+```
+
+`npm run test:watch` runs the affected tests again on every save.
+
+#### Client
+
+The client tests run in [jsdom](https://github.com/jsdom/jsdom), a simulated browser, with [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/): components are found and used the way a visitor would, by their role, label or text. The API calls are replaced by fakes, so no server, database or browser is needed.
+
+| Kind | What it checks |
+|---|---|
+| **Fetch helper and stores** | The shared `request` helper's errors and JSON handling. The chat store: sending messages, errors, restoring a saved conversation, the message limit. The auth store: login, sign-up, logout and password reset. The admin store: loading states, the ticket filter, and an admin action that runs after logging in, including when the session expired on the server |
+| **Chat components** | Sending a message (Enter and the button, Shift+Enter for a new line, no blank messages, no second message while the assistant answers), the starter questions, the tool and ticket chips under a reply, and when the chat widget opens by itself (after 5 seconds on a wide screen, never on a phone or after the visitor closed it) |
+| **Model replies** | Markdown from the model is rendered safely: HTML such as `<script>` or `<img onerror>` doesn't become elements, `javascript:` links lose their target, and links open in a new tab with `noopener` |
+| **Admin** | A logged-out visitor resolves a ticket by logging in through the dialog, without a second click. Wrong passwords, closing the dialog, sign-up and forgot password. The password reset page with a valid, expired or missing link |
+
+From `client/`:
+
+```bash
+npm test
+```
+
+`npm run test:watch` works here too.
+
 ## Configuration
 
 All settings live in `server/.env` (see [`.env.example`](server/.env.example)):
@@ -273,7 +329,8 @@ flowchart LR
 │       ├── store/           Zustand stores (chat, admin, auth)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       ├── icons/           Hand-drawn SVG icons
-│       └── utils/           Formatting helpers
+│       ├── utils/           Formatting helpers
+│       └── test/            Test setup and helpers
 ├── server/                  Express API
 │   ├── prisma/              Schema, migrations, seed data
 │   ├── knowledge/           Help-center documents (RAG source)
@@ -284,15 +341,22 @@ flowchart LR
 │       ├── tools/           Tool implementations
 │       ├── llm/             OpenAI-compatible client, embeddings
 │       ├── routes/          HTTP endpoints
-│       └── scripts/         Knowledge-base ingestion
+│       ├── scripts/         Knowledge-base ingestion and chunking
+│       └── test/            Test helpers: database reset, test-database guard
 └── docker-compose.yml       PostgreSQL + pgvector
 ```
 
 ## Roadmap
 
 - [ ] Stream responses token by token (Server-Sent Events)
-- [ ] Evaluation suite: a fixed set of questions with expected tool calls and answers, to measure prompt and model changes
-- [ ] Automated tests for tools, the agent loop and the API
+- [x] Automated server tests: tool-argument validation, the agent loop against a fake model, the RAG retrieval query, sign-up, login, logout, password reset and the admin auth guard
+- [x] Automated client tests: the fetch helper, the chat, auth and admin stores, and the chat, login and password reset components
+- [ ] Model behavior evals, run on demand against the real model (Ollama or OpenAI) and reported as scores, apart from `npm test`:
+  - [ ] Tool choice: a fixed set of questions, each with the tool the agent should call (or none), and the arguments it should pass
+  - [ ] Retrieval quality: questions with the help-center document that should come back, scored by how often it is in the top results with the real embedding model
+  - [ ] Answer quality: replies use the retrieved facts and the order data without inventing any, checked by rules and by a model acting as a judge
+  - [ ] Scope and safety: off-topic requests are declined, requests for a person open a ticket, and instructions hidden in a message don't change the agent's behavior
+  - [ ] Comparison report: the same evals on both providers and before and after a prompt change, to see whether a change helped
 - [ ] Persist tool calls for observability and a conversation inspector
 - [ ] Hybrid search (vector + full-text) and an HNSW index
 - [x] Authentication for the admin panel: sign-up, login, logout and password reset by email

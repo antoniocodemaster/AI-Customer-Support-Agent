@@ -13,7 +13,8 @@ src/
 ├── icons/                  Hand-drawn SVG icon components, for any feature (UsbCableIcon)
 ├── store/                  Zustand stores, one per feature (chatStore, adminStore, authStore)
 ├── api/                    Typed API clients + the shared `request` helper (http.ts)
-└── utils/                  Plain helper functions, no JSX (format.ts)
+├── utils/                  Plain helper functions, no JSX (format.ts)
+└── test/                   Test setup and helpers, imported only by tests (setup.ts, deferred.ts)
 ```
 
 - A page file ends in `Page` and is only rendered by a route in `App.tsx`.
@@ -45,3 +46,14 @@ export const MessageInput = ({ placeholder = "Type…" }: MessageInputProps) => 
 - Arrow functions for every function in `client/`, not only components: helpers, API calls, store actions. No `function` declarations.
 - One component per file. The file is named after the component (`MessageInput.tsx`).
 - Type props with a `type` named `<Component>Props`, declared above the component in the same file.
+
+## Tests
+
+- Vitest + React Testing Library in jsdom, configured in the `test` block of `vite.config.ts`. Run `npm test` (once) or `npm run test:watch`.
+- A test sits next to the file it tests: `chatStore.test.ts`, `MessageInput.test.tsx`. The same rules apply as in the app code: arrow functions, named imports.
+- Find elements the way a user does: `getByRole`, `getByLabelText`, `getByText`. Not CSS classes or test ids. A test that can't find a control by its label has found an accessibility bug (the login dialog's Password label was one).
+- Use `@testing-library/user-event` for clicks and typing: it fires the full chain of events a real browser does. Use `fireEvent` only where user-event can't help: with fake timers (`ChatWidget.test.tsx`) and for events it can't produce, such as Enter during IME composition (`MessageInput.test.tsx`).
+- Mock the `api/` modules with `vi.mock`, never the network. Only `http.test.ts` stubs `fetch`.
+- Reset every store in `beforeEach` with `useXStore.setState(useXStore.getInitialState(), true)`, and use `vi.resetAllMocks()`, not `clearAllMocks()`: clearing keeps queued `mockResolvedValueOnce` answers, which then leak into the next test.
+- `src/test/setup.ts` stubs `scrollIntoView` (jsdom has no layout), and after each test unmounts what was rendered and clears `localStorage`. jsdom also has no `matchMedia`: a test that needs it stubs it with `vi.stubGlobal`.
+- To check state while a request is still running, use `deferred()` from `src/test/deferred.ts`.

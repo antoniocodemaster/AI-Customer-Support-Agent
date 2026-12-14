@@ -30,7 +30,14 @@ export const startSession = async (res: Response, userId: string) => {
 export const getSessionToken = (req: Request): string | undefined => {
   for (const part of req.headers.cookie?.split(";") ?? []) {
     const [name, ...rest] = part.trim().split("=");
-    if (name === COOKIE_NAME) return decodeURIComponent(rest.join("="));
+    if (name !== COOKIE_NAME) continue;
+    try {
+      return decodeURIComponent(rest.join("="));
+    } catch {
+      // A malformed value (e.g. "%E0") can't be one of our tokens: treat it as logged out
+      // instead of letting the URIError turn every request into a 500.
+      return undefined;
+    }
   }
   return undefined;
 };
