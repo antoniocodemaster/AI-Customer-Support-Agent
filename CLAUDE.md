@@ -13,11 +13,12 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
   - changing the database: `prisma migrate`, `db seed`, `npm run ingest`
   - git: `git add`, `git commit`, `git push`
 - **Commits and PRs are mine alone.** Never add `Co-Authored-By: Claude`, "Generated with Claude Code" or any other AI attribution to commit messages, the commit commands you give me, or PR descriptions.
-- **You may run** read-only checks and type-checks without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client).
+- **You may run** read-only checks, type-checks and the tests without asking, and tell me what you ran: `git status`, `git diff`, `git log`, `ollama list`, `ollama show`, port checks, `curl` to local health endpoints, `npm run typecheck`, `npm run build` (client), `npm test` (server). The tests write only to the `support_agent_test` database, never the dev one.
 - These rules are also enforced by deny rules in `.claude/settings.json`.
 
 ## Key Directories
 
+- `server/src/app.ts` builds the Express app and exports it (tests import it); `server/src/index.ts` only starts it on a port
 - `server/src/agent/`: the agent harness (loop in `runAgent.ts`, tool definitions and validation in `tools.ts`, system prompt)
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
@@ -26,6 +27,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session
 - `server/src/auth/` + `server/src/routes/auth.ts` + `client/src/store/authStore.ts`: database-session auth (httpOnly cookie, scrypt, Resend reset emails; console fallback when `RESEND_API_KEY` is empty)
+- Server tests: `*.test.ts` next to the file they test (Vitest + supertest); shared helpers (database reset, test users, the test-database guard) in `server/src/test/`. The client has no tests yet
 - `client/CLAUDE.md`: React standards and the client folder structure
 
 ## Standards
@@ -37,6 +39,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - Vector queries use parameterized `$queryRaw` / `$executeRaw`. Never build SQL with string concatenation.
 - Client state goes in Zustand, styling in Tailwind classes.
 - When behavior or setup changes, update the README in the same change.
+- Tests never call a real model: mock `../llm/client` (scripted chat responses, fixed embedding vectors). A behavior change in the agent loop, tools, auth or admin routes comes with a test, and `npm test` passes before the change is done.
 
 ## Common Commands (I run these)
 
@@ -46,9 +49,16 @@ cd server && npm run dev             # API on :3001
 cd client && npm run dev             # store + chat widget on :5173, chat on /chat, admin on /admin (proxies /api)
 cd server && npm run ingest          # re-embed server/knowledge/
 cd server && npx prisma migrate dev  # after schema changes
+cd server && npm test                # all server tests (needs Postgres running and the test database)
+cd server && npm run test:watch      # re-runs affected tests on every save
+cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_agent_test npx prisma migrate deploy  # after schema changes, for the test database
 ```
 
 ## Gotchas
+
+- Tests read `server/.env.test` (committed, no secrets), not `server/.env`: Vitest sets those values first and `dotenv` never overwrites them. A new env var goes in `.env.test` too, or code that reads it gets the default (or fails, if it's required). `LLM_BASE_URL` there points at a closed port on purpose, so a call that misses a mock fails instead of reaching a provider.
+- The test setup refuses any `DATABASE_URL` whose database name doesn't end in `_test`, because the database tests `TRUNCATE` every table before each test. Never weaken that check.
+- Test files run one at a time (`fileParallelism: false`) because they share the test database. Rate limiters count in memory per test file: route tests replace `express-rate-limit` with a pass-through, and only `rateLimit.test.ts` checks the real limits.
 
 - Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` and `FaqSection.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
 

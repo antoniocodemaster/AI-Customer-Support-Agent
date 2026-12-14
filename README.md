@@ -50,6 +50,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 
   The chat header shows which one is answering ("runs locally" or "powered by OpenAI").
 - **Full-stack TypeScript.** React + Zustand on the client, Express + Prisma on the server, strict typing throughout.
+- **Automated server tests.** [Vitest](https://vitest.dev) unit tests for tool-argument validation and the agent loop (run against a scripted fake model), plus API and database tests for RAG retrieval, sign-up, login, logout, password reset and the admin auth guard. They need no model and no API key, and they run against a separate test database. The client has no automated tests yet.
 
 ## Architecture
 
@@ -119,6 +120,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 | **Storefront content mirrors the agent's data** | The demo store's products, prices, policies and FAQ answers are the ones in the seeded orders and help-center documents, so what the page says and what the agent answers never contradict each other. |
 | **Database sessions instead of JWT** | One server and one database, so JWT's main benefit (checking a token without a database) doesn't apply, and revoking a JWT early needs extra machinery. A session is a random token in an httpOnly cookie, and the database keeps only its SHA-256 hash. Logging out deletes the row, and a password reset deletes all of the user's sessions. A mobile app could send the same token in an `Authorization: Bearer` header. |
 | **Auth that doesn't leak who has an account** | Login answers "wrong email or password" for both cases and runs a password check even for unknown emails, so timing gives nothing away. "Forgot password" always answers the same way. Login, sign-up and reset are rate-limited per IP. |
+| **A fake model in the tests** | The model is the one part that gives different answers each run and costs money. The tests replace it with scripted responses, so the loop, the tools and the retrieval SQL are checked offline, for free, with the same result every time. How well the real model answers is a separate question for an evaluation suite (see the roadmap). |
 | **Dimension check on embeddings** | Changing the embedding model without migrating the schema fails fast with a clear error instead of storing incompatible vectors. |
 
 ## Tech stack
@@ -127,6 +129,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, React Router, Tailwind CSS v4, Zustand, react-markdown + remark-gfm |
 | **Backend** | Node.js, Express 5, TypeScript, Prisma, zod, Resend (password reset emails) |
+| **Testing** | Vitest, supertest |
 | **Data** | PostgreSQL 17, pgvector, Docker Compose |
 | **AI** | Ollama with `gpt-oss:20b` (chat + tool calling) and `nomic-embed-text` (embeddings), or the OpenAI API with `gpt-4.1-mini` and `text-embedding-3-small`; both through the `openai` SDK |
 
@@ -204,6 +207,36 @@ npm run format
 ```bash
 npm run format:check
 ```
+
+### Testing
+
+The server has automated tests ([Vitest](https://vitest.dev) and [supertest](https://github.com/ladjs/supertest)). They never call a model: the LLM and the embeddings are replaced by fakes, so no Ollama, OpenAI key or money is needed.
+
+| Kind | What it checks | Needs |
+|---|---|---|
+| **Unit** | Tool arguments from the model: invalid JSON, missing or wrong fields, unknown tools, extra keys dropped. Password hashing, session tokens and cookie parsing, document chunking, the embedding dimension check | Nothing |
+| **Agent loop** | `runAgent` against a scripted fake model: tool results are sent back, several tool calls in one reply, escalation tickets, tool errors, the cap on tool rounds, and the token-limit fallback | Nothing |
+| **RAG retrieval** | The pgvector query, with hand-made vectors: the closest chunk comes first, results are ranked by similarity, the result limit, chunks without an embedding, an empty knowledge base | Test database |
+| **Auth API** | Sign-up, login, logout and password reset through the real routes: httpOnly cookies, only token hashes stored, the same answer for a wrong password and an unknown email, expired sessions, one-time and expiring reset links, all sessions ended by a reset, two simultaneous resets with one link, and the rate limits | Test database |
+| **Admin guard** | Reads are public. Every other method on any `/api/admin` path is refused without a session, including paths that don't exist yet | Test database |
+
+The database tests empty their tables before each test, so they use their own database, `support_agent_test`, in the same Postgres container. Its settings are in `server/.env.test`, and the tests refuse to run against a database whose name doesn't end in `_test`. Create it once, with Postgres running:
+
+```bash
+docker compose exec db createdb -U postgres support_agent_test
+```
+
+```bash
+cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_agent_test npx prisma migrate deploy
+```
+
+Run the second command again after every schema change. Then, from `server/`:
+
+```bash
+npm test
+```
+
+`npm run test:watch` runs the affected tests again on every save.
 
 ## Configuration
 
@@ -284,7 +317,8 @@ flowchart LR
 │       ├── tools/           Tool implementations
 │       ├── llm/             OpenAI-compatible client, embeddings
 │       ├── routes/          HTTP endpoints
-│       └── scripts/         Knowledge-base ingestion
+│       ├── scripts/         Knowledge-base ingestion and chunking
+│       └── test/            Test helpers: database reset, test-database guard
 └── docker-compose.yml       PostgreSQL + pgvector
 ```
 
@@ -292,7 +326,8 @@ flowchart LR
 
 - [ ] Stream responses token by token (Server-Sent Events)
 - [ ] Evaluation suite: a fixed set of questions with expected tool calls and answers, to measure prompt and model changes
-- [ ] Automated tests for tools, the agent loop and the API
+- [x] Automated tests for tools, the agent loop and the API
+- [ ] Automated tests for the client (stores and components)
 - [ ] Persist tool calls for observability and a conversation inspector
 - [ ] Hybrid search (vector + full-text) and an HNSW index
 - [x] Authentication for the admin panel: sign-up, login, logout and password reset by email
