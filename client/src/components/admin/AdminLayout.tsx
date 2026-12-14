@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAdminStore } from "../../store/adminStore";
+import { useAuthStore } from "../../store/authStore";
+import { AccountBar } from "./AccountBar";
+import { AuthModal } from "./AuthModal";
 import { StoreLogo } from "../shared/StoreLogo";
 import { ArrowLeftIcon } from "../../icons/ArrowLeftIcon";
 import { BoxIcon } from "../../icons/BoxIcon";
@@ -21,6 +24,11 @@ export const AdminLayout = () => {
   const error = useAdminStore((s) => s.error);
   const { pathname } = useLocation();
   const navRef = useRef<HTMLElement>(null);
+  const loadUser = useAuthStore((s) => s.loadUser);
+
+  useEffect(() => {
+    void loadUser();
+  }, [loadUser]);
 
   // On phones the tabs scroll sideways: keep the current page's tab in view.
   // NavLink marks it with aria-current="page". No-op on desktop, where every tab already fits.
@@ -93,6 +101,7 @@ export const AdminLayout = () => {
       </aside>
 
       <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-10">
+        <AccountBar />
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200">
             {error}
@@ -100,6 +109,7 @@ export const AdminLayout = () => {
         )}
         <Outlet />
       </main>
+      <AuthModal />
     </div>
   );
 };

@@ -66,6 +66,10 @@ export const ChatWindow = ({ onClose }: ChatWindowProps) => {
         </div>
       )}
       <MessageInput />
+      {/* The admin panel is public (read-only), so visitors' chats can be read there. */}
+      <p className="bg-white px-4 pb-2 text-center text-[11px] text-slate-400">
+        Demo: chats are visible in the public admin panel. Please don't share personal details.
+      </p>
     </div>
   );
 };

@@ -1,11 +1,17 @@
 import { Router } from "express";
 import { z } from "zod";
+import { requireAuth } from "../auth/requireAuth";
 import { prisma } from "../db";
 
-// Company admin API. No authentication yet: this POC runs locally only.
-// Real auth must be added before any deployment (see README roadmap).
+// Company admin API. A public demo: anyone can read it, but changing anything needs a login.
 // Express 5 forwards rejected promises to the error handler, so no try/catch here.
 export const adminRouter = Router();
+
+// Safe by default: every route that isn't a read needs a session, including ones added later.
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+adminRouter.use((req, res, next) =>
+  READ_METHODS.has(req.method) ? next() : requireAuth(req, res, next),
+);
 
 const LIST_LIMIT = 100;
 const ticketStatus = z.enum(["open", "resolved"]);

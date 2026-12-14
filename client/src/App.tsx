@@ -4,6 +4,7 @@ import { ConversationDetailPage } from "./pages/admin/ConversationDetailPage";
 import { ConversationsPage } from "./pages/admin/ConversationsPage";
 import { OrdersPage } from "./pages/admin/OrdersPage";
 import { OverviewPage } from "./pages/admin/OverviewPage";
+import { ResetPasswordPage } from "./pages/admin/ResetPasswordPage";
 import { TicketsPage } from "./pages/admin/TicketsPage";
 import { ChatPage } from "./pages/chat/ChatPage";
 import { LandingPage } from "./pages/landing/LandingPage";
@@ -19,6 +20,7 @@ export const App = () => {
         <Route path="conversations/:id" element={<ConversationDetailPage />} />
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="orders" element={<OrdersPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
       </Route>
     </Routes>
   );

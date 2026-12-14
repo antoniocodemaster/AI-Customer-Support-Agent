@@ -13,6 +13,8 @@ import {
   type TicketListItem,
   type TicketStatus,
 } from "../api/admin";
+import { HttpError } from "../api/http";
+import { useAuthStore } from "./authStore";
 
 export type TicketFilter = "all" | TicketStatus;
 
@@ -41,6 +43,11 @@ export const useAdminStore = create<AdminState>((set, get) => {
     try {
       await task();
     } catch (err) {
+      // The session expired or was logged out elsewhere: ask the visitor to log in again.
+      if (err instanceof HttpError && err.status === 401) {
+        useAuthStore.getState().sessionExpired();
+        return;
+      }
       set({ error: err instanceof Error ? err.message : String(err) });
     } finally {
       set({ isLoading: false });
