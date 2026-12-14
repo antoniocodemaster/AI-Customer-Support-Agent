@@ -23,7 +23,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
 - `server/knowledge/`: Markdown documents embedded by `npm run ingest`
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
-- `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel)
+- `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session
 - `server/src/auth/` + `server/src/routes/auth.ts` + `client/src/store/authStore.ts`: database-session auth (httpOnly cookie, scrypt, Resend reset emails; console fallback when `RESEND_API_KEY` is empty)
 - `client/CLAUDE.md`: React standards and the client folder structure
@@ -53,6 +53,7 @@ cd server && npx prisma migrate dev  # after schema changes
 - Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` and `FaqSection.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.
+- Admin `GET` routes must never change data. The auth guard in `routes/admin.ts` lets every `GET`/`HEAD`/`OPTIONS` through without a session, so an action behind a `GET` would be open to anyone. Actions use `POST`/`PATCH`/`DELETE`.
 - Prisma is pinned to v6 on purpose. Prisma has no `vector` type, so the column is `Unsupported(...)` and queried with raw SQL.
 - Switching provider (or embedding model) needs a new `npm run ingest`. Vectors from different models can't be compared, and a mismatch fails silently: the search just returns the wrong chunks.
 - Ollama ignores `max_completion_tokens` (only OpenAI enforces `LLM_MAX_OUTPUT_TOKENS`). Don't switch to `max_tokens`: OpenAI's reasoning models reject it.

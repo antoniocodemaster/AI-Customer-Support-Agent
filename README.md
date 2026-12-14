@@ -68,7 +68,7 @@ flowchart LR
 | Layer | Responsibility |
 |---|---|
 | **Client** | Demo storefront (`/`) with the chat as a floating widget; full-page chat (`/chat`); both with optimistic updates and persistence across reloads; company admin panel (`/admin`) |
-| **API** | Chat and admin endpoints, request validation, conversation storage, error handling |
+| **API** | Chat, admin and auth endpoints (database sessions), request validation, conversation storage, error handling |
 | **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
 | **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
 | **Data** | Conversations, messages, orders, tickets and document embeddings in one Postgres database |
@@ -261,7 +261,7 @@ flowchart LR
 - **PostgreSQL + pgvector in Docker:** the same `docker-compose.yml` as in local development. Schema changes are applied with `prisma migrate deploy`.
 - **Auth settings:** `APP_URL=https://ai-support-agent.antonioflores.me`, so reset links point at the live site and the session cookie is HTTPS-only, plus a Resend API key used only by this app.
 - **Cost and abuse controls:** a hard monthly spend limit on the OpenAI project, a cap on output tokens per model call, and 20 messages per visitor IP a day. Express trusts the proxy on the same machine, so the limit counts the real visitor IP behind Caddy.
-- **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, build the client, `pm2 restart`.
+- **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, `prisma generate`, build the client, `pm2 restart`. New environment variables go into the server's `server/.env` before the restart.
 
 ## Project structure
 
