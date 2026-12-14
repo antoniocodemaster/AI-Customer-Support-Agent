@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useAuthStore, type AuthView } from "../../store/authStore";
 
 const COPY: Record<AuthView, { title: string; description: string; submit: string }> = {
@@ -35,6 +35,9 @@ export const AuthModal = () => {
   const { closeModal, setView, login, signup, forgotPassword } = useAuthStore.getState();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Unique ids tie the "Password" label and the hint to the input (see the password field below).
+  const passwordId = useId();
+  const passwordHintId = useId();
 
   // Escape closes the dialog, like a native one.
   useEffect(() => {
@@ -119,9 +122,14 @@ export const AuthModal = () => {
             </label>
 
             {view !== "forgot" && (
-              <label className="block">
-                <span className="mb-1 flex items-center justify-between text-sm font-medium text-slate-700">
-                  Password
+              // Not one <label> around everything: a label belongs to the first control inside it,
+              // which would be the "Forgot password?" button, not the input. So the label points
+              // at the input by id, the button sits beside it, and the hint is read as a description.
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label htmlFor={passwordId} className="text-sm font-medium text-slate-700">
+                    Password
+                  </label>
                   {view === "login" && (
                     <button
                       type="button"
@@ -131,20 +139,24 @@ export const AuthModal = () => {
                       Forgot password?
                     </button>
                   )}
-                </span>
+                </div>
                 <input
+                  id={passwordId}
                   type="password"
                   required
                   minLength={view === "signup" ? 8 : undefined}
                   autoComplete={view === "signup" ? "new-password" : "current-password"}
+                  aria-describedby={view === "signup" ? passwordHintId : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={inputClass}
                 />
                 {view === "signup" && (
-                  <span className="mt-1 block text-xs text-slate-500">At least 8 characters.</span>
+                  <p id={passwordHintId} className="mt-1 text-xs text-slate-500">
+                    At least 8 characters.
+                  </p>
                 )}
-              </label>
+              </div>
             )}
 
             {error && (
