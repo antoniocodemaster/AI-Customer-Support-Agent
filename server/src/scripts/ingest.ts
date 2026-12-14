@@ -3,28 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prisma } from "../db";
 import { embed, toVectorLiteral } from "../llm/client";
+import { chunk } from "./chunk";
 
 const KNOWLEDGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../knowledge");
-const MAX_CHUNK_CHARS = 1000;
-
-/** Split on blank lines, then pack paragraphs into chunks of up to MAX_CHUNK_CHARS. */
-function chunk(text: string): string[] {
-  const paragraphs = text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const chunks: string[] = [];
-  let current = "";
-  for (const p of paragraphs) {
-    if (current && current.length + p.length + 2 > MAX_CHUNK_CHARS) {
-      chunks.push(current);
-      current = "";
-    }
-    current = current ? `${current}\n\n${p}` : p;
-  }
-  if (current) chunks.push(current);
-  return chunks;
-}
 
 async function main() {
   const files = (await readdir(KNOWLEDGE_DIR)).filter((f) => f.endsWith(".md"));
