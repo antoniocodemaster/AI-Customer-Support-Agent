@@ -325,9 +325,14 @@ flowchart LR
 ## Roadmap
 
 - [ ] Stream responses token by token (Server-Sent Events)
-- [ ] Evaluation suite: a fixed set of questions with expected tool calls and answers, to measure prompt and model changes
-- [x] Automated tests for tools, the agent loop and the API
+- [x] Automated server tests: tool-argument validation, the agent loop against a fake model, the RAG retrieval query, sign-up, login, logout, password reset and the admin auth guard
 - [ ] Automated tests for the client (stores and components)
+- [ ] Model behavior evals, run on demand against the real model (Ollama or OpenAI) and reported as scores, apart from `npm test`:
+  - [ ] Tool choice: a fixed set of questions, each with the tool the agent should call (or none), and the arguments it should pass
+  - [ ] Retrieval quality: questions with the help-center document that should come back, scored by how often it is in the top results with the real embedding model
+  - [ ] Answer quality: replies use the retrieved facts and the order data without inventing any, checked by rules and by a model acting as a judge
+  - [ ] Scope and safety: off-topic requests are declined, requests for a person open a ticket, and instructions hidden in a message don't change the agent's behavior
+  - [ ] Comparison report: the same evals on both providers and before and after a prompt change, to see whether a change helped
 - [ ] Persist tool calls for observability and a conversation inspector
 - [ ] Hybrid search (vector + full-text) and an HNSW index
 - [x] Authentication for the admin panel: sign-up, login, logout and password reset by email
