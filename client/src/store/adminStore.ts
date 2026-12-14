@@ -43,9 +43,10 @@ export const useAdminStore = create<AdminState>((set, get) => {
     try {
       await task();
     } catch (err) {
-      // The session expired or was logged out elsewhere: ask the visitor to log in again.
+      // The session expired or was logged out elsewhere: ask the visitor to log in again,
+      // then repeat this request, so the click that hit the 401 still takes effect.
       if (err instanceof HttpError && err.status === 401) {
-        useAuthStore.getState().sessionExpired();
+        useAuthStore.getState().sessionExpired(() => run(task));
         return;
       }
       set({ error: err instanceof Error ? err.message : String(err) });

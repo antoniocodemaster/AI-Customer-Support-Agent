@@ -27,8 +27,11 @@ type AuthState = {
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  /** Called when the server says the session is gone (401): log out here and ask again. */
-  sessionExpired: () => void;
+  /**
+   * Called when the server says the session is gone (401): log out here and ask again.
+   * `retry` is the request that was refused; it runs once the visitor is back in, so their click isn't lost.
+   */
+  sessionExpired: (retry?: () => Promise<void>) => void;
 };
 
 export const useAuthStore = create<AuthState>((set, get) => {
@@ -121,8 +124,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       set({ user: null });
     },
 
-    sessionExpired: () => {
-      set({ user: null });
+    sessionExpired: (retry) => {
+      set({ user: null, pendingAction: retry });
       get().openModal("login");
     },
   };
