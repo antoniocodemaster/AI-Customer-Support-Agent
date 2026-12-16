@@ -1,3 +1,4 @@
+import type { Role } from "@prisma/client";
 import type { Response } from "supertest";
 import { hashPassword } from "../auth/password";
 import { prisma } from "../db";
@@ -10,15 +11,19 @@ import { prisma } from "../db";
  */
 export async function resetDatabase() {
   await prisma.$executeRaw`
-    TRUNCATE "User", "Session", "PasswordResetToken", "DocumentChunk",
+    TRUNCATE "User", "Session", "PasswordResetToken", "Document", "DocumentChunk",
              "Conversation", "Message", "Ticket", "Order" CASCADE
   `;
 }
 
 /** Creates a user straight in the database, skipping the signup route (and its rate limit). */
-export async function createUser(email = "staff@example.com", password = "correct-password") {
+export async function createUser(
+  email = "staff@example.com",
+  password = "correct-password",
+  role: Role = "user",
+) {
   const user = await prisma.user.create({
-    data: { email, passwordHash: await hashPassword(password) },
+    data: { email, passwordHash: await hashPassword(password), role },
   });
   return { ...user, password };
 }

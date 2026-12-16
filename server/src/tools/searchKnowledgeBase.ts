@@ -8,10 +8,11 @@ export async function searchKnowledgeBase(query: string, limit = 4) {
   const literal = toVectorLiteral(vector);
 
   const rows = await prisma.$queryRaw<ChunkRow[]>`
-    SELECT source, content, 1 - (embedding <=> ${literal}::vector) AS score
-    FROM "DocumentChunk"
-    WHERE embedding IS NOT NULL
-    ORDER BY embedding <=> ${literal}::vector
+    SELECT d.title AS source, c.content, 1 - (c.embedding <=> ${literal}::vector) AS score
+    FROM "DocumentChunk" c
+    JOIN "Document" d ON d.id = c."documentId"
+    WHERE c.embedding IS NOT NULL
+    ORDER BY c.embedding <=> ${literal}::vector
     LIMIT ${limit}
   `;
 

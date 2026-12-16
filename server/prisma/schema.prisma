@@ -10,11 +10,19 @@ datasource db {
 }
 
 
+// Anyone can sign up, so a new account is always a plain "user". No route changes a role:
+// an admin is promoted directly in the database.
+enum Role {
+  user
+  admin
+}
+
 // Staff accounts for the admin panel. Anyone can sign up: the panel is a public demo.
 model User {
   id                  String               @id @default(cuid())
   email               String               @unique // stored lowercase
   passwordHash        String // scrypt, "salt:hash" in hex
+  role                Role                 @default(user)
   createdAt           DateTime             @default(now())
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
@@ -44,13 +52,28 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+// What the agent knows about the store's policies. The source of truth, edited in the admin panel.
+model Document {
+  id        String          @id // e.g. "returns"
+  title     String
+  content   String // Markdown
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  chunks    DocumentChunk[]
+}
+
+// Search index built from Document: its text in pieces, each with its embedding. Never edit it
+// directly: saveDocument (src/knowledge/documents.ts) changes a document and its chunks together.
 // Embedding size must match EMBEDDING_DIMENSIONS (768 for nomic-embed-text).
 model DocumentChunk {
-  id        String                      @id @default(cuid())
-  source    String
-  content   String
-  embedding Unsupported("vector(768)")?
-  createdAt DateTime                    @default(now())
+  id         String                      @id @default(cuid())
+  documentId String
+  document   Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content    String
+  embedding  Unsupported("vector(768)")?
+  createdAt  DateTime                    @default(now())
+
+  @@index([documentId])
 }
 
 model Conversation {

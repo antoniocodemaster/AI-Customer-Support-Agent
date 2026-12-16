@@ -1,9 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
+import { requireAdmin } from "../auth/requireAdmin";
 import { requireAuth } from "../auth/requireAuth";
 import { prisma } from "../db";
+import { saveDocument } from "../knowledge/documents";
 
-// Company admin API. A public demo: anyone can read it, but changing anything needs a login.
+// Company admin API. A public demo: anyone can read it, but changing anything needs a login,
+// and editing the knowledge base needs an admin account.
 // Express 5 forwards rejected promises to the error handler, so no try/catch here.
 export const adminRouter = Router();
 
@@ -127,4 +130,49 @@ adminRouter.patch("/tickets/:id", async (req, res) => {
 adminRouter.get("/orders", async (_req, res) => {
   const orders = await prisma.order.findMany({ orderBy: { id: "asc" }, take: LIST_LIMIT });
   res.json(orders.map((o) => ({ ...o, total: o.total.toString() })));
+});
+
+adminRouter.get("/documents", async (_req, res) => {
+  const documents = await prisma.document.findMany({
+    orderBy: { title: "asc" },
+    include: { _count: { select: { chunks: true } } },
+  });
+  res.json(
+    documents.map((d) => ({
+      id: d.id,
+      title: d.title,
+      content: d.content,
+      updatedAt: d.updatedAt,
+      chunkCount: d._count.chunks,
+    })),
+  );
+});
+
+const MAX_DOCUMENT_CHARS = 10_000;
+const documentUpdate = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "A document can't be empty.")
+    .max(MAX_DOCUMENT_CHARS, `A document can have up to ${MAX_DOCUMENT_CHARS} characters.`),
+});
+
+// Admins only: the agent repeats this text to customers, and anyone can create an account.
+adminRouter.patch("/documents/:id", requireAdmin, async (req, res) => {
+  const id = String(req.params.id);
+  const parsed = documentUpdate.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
+    return;
+  }
+
+  // Checked before saving, so an unknown ID doesn't cost an embedding call.
+  const existing = await prisma.document.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
+    res.status(404).json({ error: "Document not found" });
+    return;
+  }
+
+  const { title, content, updatedAt, chunkCount } = await saveDocument(id, parsed.data.content);
+  res.json({ id, title, content, updatedAt, chunkCount });
 });

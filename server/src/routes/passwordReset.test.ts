@@ -92,7 +92,7 @@ describe("POST /api/auth/reset-password", () => {
     const res = await resetPassword(token, "new-password");
 
     expect(res.status).toBe(200);
-    expect(res.body.user).toEqual({ id: user.id, email: user.email });
+    expect(res.body.user).toEqual({ id: user.id, email: user.email, role: "user" });
     expect(sessionCookie(res)).toMatch(/HttpOnly/i);
 
     expect((await login(user.email, "new-password")).status).toBe(200);

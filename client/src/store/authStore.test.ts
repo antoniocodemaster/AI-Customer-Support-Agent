@@ -13,7 +13,7 @@ vi.mock("../api/auth", () => ({
 }));
 const api = vi.mocked(authApi);
 
-const user = { id: "user-1", email: "staff@example.com" };
+const user = { id: "user-1", email: "staff@example.com", role: "user" as const };
 const state = () => useAuthStore.getState();
 
 beforeEach(() => {

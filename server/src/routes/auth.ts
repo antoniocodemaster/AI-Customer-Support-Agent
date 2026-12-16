@@ -58,7 +58,7 @@ authRouter.post("/signup", emailLimiter, async (req, res) => {
     data: { email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password) },
   });
   await startSession(res, user.id);
-  res.status(201).json({ user: { id: user.id, email: user.email } });
+  res.status(201).json({ user: { id: user.id, email: user.email, role: user.role } });
 });
 
 authRouter.post("/login", loginLimiter, async (req, res) => {
@@ -79,7 +79,7 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
     return;
   }
   await startSession(res, user.id);
-  res.json({ user: { id: user.id, email: user.email } });
+  res.json({ user: { id: user.id, email: user.email, role: user.role } });
 });
 
 authRouter.post("/logout", async (req, res) => {
@@ -159,7 +159,7 @@ authRouter.post("/reset-password", emailLimiter, async (req, res) => {
   await startSession(res, userId);
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { id: true, email: true },
+    select: { id: true, email: true, role: true },
   });
   res.json({ user });
 });

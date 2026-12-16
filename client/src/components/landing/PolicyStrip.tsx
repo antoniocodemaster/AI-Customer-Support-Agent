@@ -2,7 +2,7 @@ import { ReturnIcon } from "../../icons/ReturnIcon";
 import { ShieldIcon } from "../../icons/ShieldIcon";
 import { TruckIcon } from "../../icons/TruckIcon";
 
-// Every line here must match server/knowledge/, so the page and the agent never disagree.
+// Every line here must match the agent's policy documents (see FaqSection.tsx).
 const POLICIES = [
   {
     Icon: TruckIcon,

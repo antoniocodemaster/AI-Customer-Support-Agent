@@ -2,13 +2,16 @@ import { create } from "zustand";
 import {
   getConversationDetail,
   getConversations,
+  getDocuments,
   getOrders,
   getStats,
   getTickets,
+  updateDocument,
   updateTicketStatus,
   type AdminStats,
   type ConversationDetail,
   type ConversationSummary,
+  type KnowledgeDocument,
   type Order,
   type TicketListItem,
   type TicketStatus,
@@ -25,6 +28,9 @@ type AdminState = {
   tickets: TicketListItem[];
   ticketFilter: TicketFilter;
   orders: Order[];
+  documents: KnowledgeDocument[];
+  /** The document open in the editor, if any. One at a time, so a draft is never lost by accident. */
+  editingDocumentId?: string;
   isLoading: boolean;
   error?: string;
   loadStats: () => Promise<void>;
@@ -34,6 +40,11 @@ type AdminState = {
   setTicketFilter: (filter: TicketFilter) => Promise<void>;
   setTicketStatus: (id: string, status: TicketStatus) => Promise<void>;
   loadOrders: () => Promise<void>;
+  loadDocuments: () => Promise<void>;
+  startEditing: (documentId: string) => void;
+  stopEditing: () => void;
+  /** Closes the editor only once the server has saved, so a failed save keeps the draft. */
+  saveDocument: (id: string, content: string) => Promise<void>;
 };
 
 export const useAdminStore = create<AdminState>((set, get) => {
@@ -60,6 +71,7 @@ export const useAdminStore = create<AdminState>((set, get) => {
     tickets: [],
     ticketFilter: "open",
     orders: [],
+    documents: [],
     isLoading: false,
 
     loadStats: () => run(async () => set({ stats: await getStats() })),
@@ -102,5 +114,25 @@ export const useAdminStore = create<AdminState>((set, get) => {
       }),
 
     loadOrders: () => run(async () => set({ orders: await getOrders() })),
+
+    loadDocuments: () =>
+      run(async () => {
+        // Runs when the page opens: an editor left open on an earlier visit has lost its draft.
+        set({ editingDocumentId: undefined });
+        set({ documents: await getDocuments() });
+      }),
+
+    startEditing: (documentId) => set({ editingDocumentId: documentId, error: undefined }),
+
+    stopEditing: () => set({ editingDocumentId: undefined, error: undefined }),
+
+    saveDocument: (id, content) =>
+      run(async () => {
+        const updated = await updateDocument(id, content);
+        set((s) => ({
+          documents: s.documents.map((d) => (d.id === id ? updated : d)),
+          editingDocumentId: undefined,
+        }));
+      }),
   };
 });

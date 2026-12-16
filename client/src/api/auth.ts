@@ -1,6 +1,6 @@
 import { request } from "./http";
 
-export type User = { id: string; email: string };
+export type User = { id: string; email: string; role: "user" | "admin" };
 type UserResponse = { user: User };
 
 const post = <T>(url: string, body?: unknown) =>

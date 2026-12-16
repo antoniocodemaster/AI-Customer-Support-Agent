@@ -36,7 +36,9 @@ beforeEach(() => {
 
 describe("ResetPasswordPage", () => {
   it("saves the new password with the link's token and opens the admin panel", async () => {
-    auth.resetPassword.mockResolvedValue({ user: { id: "user-1", email: "staff@example.com" } });
+    auth.resetPassword.mockResolvedValue({
+      user: { id: "user-1", email: "staff@example.com", role: "user" as const },
+    });
     const user = userEvent.setup();
     openResetLink(`/admin/reset-password?token=${token}`);
 

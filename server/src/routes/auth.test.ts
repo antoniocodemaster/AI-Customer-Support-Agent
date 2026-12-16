@@ -40,7 +40,7 @@ describe("POST /api/auth/signup", () => {
     expect(user.passwordHash).not.toContain("long-enough");
 
     const me = await agent.get("/api/auth/me");
-    expect(me.body.user).toEqual({ id: user.id, email: "new@example.com" });
+    expect(me.body.user).toEqual({ id: user.id, email: "new@example.com", role: "user" });
   });
 
   it("refuses a second account with the same email, whatever its case", async () => {
@@ -77,7 +77,7 @@ describe("POST /api/auth/login", () => {
       .send({ email: user.email, password: user.password });
 
     expect(res.status).toBe(200);
-    expect(res.body.user).toEqual({ id: user.id, email: user.email });
+    expect(res.body.user).toEqual({ id: user.id, email: user.email, role: "user" });
 
     // The database holds the SHA-256 of the cookie's token, never the token itself.
     const token = tokenFrom(sessionCookie(res) ?? "");
@@ -85,7 +85,11 @@ describe("POST /api/auth/login", () => {
     expect(session.userId).toBe(user.id);
     expect(await prisma.session.findUnique({ where: { id: token } })).toBeNull();
 
-    expect((await agent.get("/api/auth/me")).body.user).toEqual({ id: user.id, email: user.email });
+    expect((await agent.get("/api/auth/me")).body.user).toEqual({
+      id: user.id,
+      email: user.email,
+      role: "user",
+    });
   });
 
   it("matches the email whatever its case", async () => {
@@ -173,7 +177,11 @@ describe("POST /api/auth/logout", () => {
     await laptop.post("/api/auth/logout");
 
     expect((await laptop.get("/api/auth/me")).body.user).toBeNull();
-    expect((await phone.get("/api/auth/me")).body.user).toEqual({ id: user.id, email: user.email });
+    expect((await phone.get("/api/auth/me")).body.user).toEqual({
+      id: user.id,
+      email: user.email,
+      role: "user",
+    });
   });
 
   it("succeeds for a visitor who isn't logged in", async () => {

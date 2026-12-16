@@ -1,7 +1,7 @@
 import { useChatStore } from "../../store/chatStore";
 
-// Every answer here restates server/knowledge/, so the page and the agent never disagree.
-// Change them together (and re-run `npm run ingest` after editing the knowledge files).
+// Every answer here restates the starter documents in server/knowledge/. The agent reads its copy
+// from the database, so a policy edited in the admin panel has to be changed here too.
 const FAQS = [
   {
     question: "How long does shipping take, and what does it cost?",
