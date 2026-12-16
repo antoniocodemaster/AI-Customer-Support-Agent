@@ -1,16 +1,18 @@
 import { useEffect } from "react";
 import { AdminPageHeader } from "../../components/admin/AdminPageHeader";
 import { DocumentCard } from "../../components/admin/DocumentCard";
+import { StorePolicyCard } from "../../components/admin/StorePolicyCard";
 import { useAdminStore } from "../../store/adminStore";
 
 export const KnowledgePage = () => {
   const documents = useAdminStore((s) => s.documents);
+  const storePolicy = useAdminStore((s) => s.storePolicy);
   const isLoading = useAdminStore((s) => s.isLoading);
-  const loadDocuments = useAdminStore((s) => s.loadDocuments);
+  const loadKnowledge = useAdminStore((s) => s.loadKnowledge);
 
   useEffect(() => {
-    void loadDocuments();
-  }, [loadDocuments]);
+    void loadKnowledge();
+  }, [loadKnowledge]);
 
   return (
     <section className="max-w-3xl">
@@ -19,6 +21,7 @@ export const KnowledgePage = () => {
         description="The documents the agent searches to answer policy questions. Anyone can read them; only admin accounts can edit. Saving one splits it into chunks and embeds them again."
       />
       <div className="space-y-4">
+        {storePolicy && <StorePolicyCard policy={storePolicy} />}
         {documents.map((d) => (
           <DocumentCard key={d.id} document={d} />
         ))}

@@ -3,7 +3,13 @@ import { z } from "zod";
 import { requireAdmin } from "../auth/requireAdmin";
 import { requireAuth } from "../auth/requireAuth";
 import { prisma } from "../db";
-import { saveDocument } from "../knowledge/documents";
+import { saveDocument, savePolicyValues } from "../knowledge/documents";
+import {
+  fillPlaceholders,
+  getPolicyValues,
+  policyValuesSchema,
+  unknownPlaceholders,
+} from "../knowledge/storePolicy";
 
 // Company admin API. A public demo: anyone can read it, but changing anything needs a login,
 // and editing the knowledge base needs an admin account.
@@ -133,15 +139,20 @@ adminRouter.get("/orders", async (_req, res) => {
 });
 
 adminRouter.get("/documents", async (_req, res) => {
-  const documents = await prisma.document.findMany({
-    orderBy: { title: "asc" },
-    include: { _count: { select: { chunks: true } } },
-  });
+  const [documents, policy] = await Promise.all([
+    prisma.document.findMany({
+      orderBy: { title: "asc" },
+      include: { _count: { select: { chunks: true } } },
+    }),
+    getPolicyValues(),
+  ]);
   res.json(
     documents.map((d) => ({
       id: d.id,
       title: d.title,
       content: d.content,
+      // What the agent reads: the same text with the policy values filled in.
+      renderedContent: fillPlaceholders(d.content, policy),
       updatedAt: d.updatedAt,
       chunkCount: d._count.chunks,
     })),
@@ -166,6 +177,13 @@ adminRouter.patch("/documents/:id", requireAdmin, async (req, res) => {
     return;
   }
 
+  // A typo would reach customers as literal {{text}}, so it's refused instead.
+  const unknown = unknownPlaceholders(parsed.data.content);
+  if (unknown.length > 0) {
+    res.status(400).json({ error: `Unknown placeholder: {{${unknown[0]}}}` });
+    return;
+  }
+
   // Checked before saving, so an unknown ID doesn't cost an embedding call.
   const existing = await prisma.document.findUnique({ where: { id }, select: { id: true } });
   if (!existing) {
@@ -173,6 +191,19 @@ adminRouter.patch("/documents/:id", requireAdmin, async (req, res) => {
     return;
   }
 
-  const { title, content, updatedAt, chunkCount } = await saveDocument(id, parsed.data.content);
-  res.json({ id, title, content, updatedAt, chunkCount });
+  const { title, content, renderedContent, updatedAt, chunkCount } = await saveDocument(
+    id,
+    parsed.data.content,
+  );
+  res.json({ id, title, content, renderedContent, updatedAt, chunkCount });
+});
+
+// The public read is GET /api/store-policy, because the store page uses it too.
+adminRouter.patch("/store-policy", requireAdmin, async (req, res) => {
+  const parsed = policyValuesSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
+    return;
+  }
+  res.json(await savePolicyValues(parsed.data));
 });

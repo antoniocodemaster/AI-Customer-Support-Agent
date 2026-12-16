@@ -1,12 +1,17 @@
+import type { StorePolicy } from "../../api/storePolicy";
 import { useChatStore } from "../../store/chatStore";
+import { useStorefrontStore } from "../../store/storefrontStore";
+import { formatPrice } from "../../utils/format";
 
-// Every answer here restates the starter documents in server/knowledge/. The agent reads its copy
-// from the database, so a policy edited in the admin panel has to be changed here too.
-const FAQS = [
+type Faq = { question: string; answer: string | ((policy: StorePolicy) => string) };
+
+// The numbers come from the same database values the agent's documents use. The rest restates
+// those documents: after changing one of these rules in the admin panel, change it here too.
+const FAQS: Faq[] = [
   {
     question: "How long does shipping take, and what does it cost?",
-    answer:
-      "Standard shipping takes 3–5 business days and is free on orders over $50 (a flat $5.99 otherwise). Express takes 1–2 business days for $14.99. Orders placed before 2 p.m. ET on a business day ship the same day.",
+    answer: (p) =>
+      `Standard shipping takes ${p.standardShippingDays} business days and is free on orders over ${formatPrice(p.freeShippingMinimum)} (a flat ${formatPrice(p.standardShippingFee)} otherwise). Express takes ${p.expressShippingDays} business days for ${formatPrice(p.expressShippingFee)}. Orders placed before 2 p.m. ET on a business day ship the same day.`,
   },
   {
     question: "Do you ship to Canada?",
@@ -20,24 +25,32 @@ const FAQS = [
   },
   {
     question: "Can I return headphones I've already opened?",
-    answer:
-      "For hygiene reasons, opened headphones and earbuds can only be returned if they're defective. Everything else can come back within 30 days of delivery, in its original packaging.",
+    answer: (p) =>
+      `For hygiene reasons, opened headphones and earbuds can only be returned if they're defective. Everything else can come back within ${p.returnWindowDays} days of delivery, in its original packaging.`,
   },
   {
     question: "When do I get my refund?",
-    answer:
-      "Refunds go back to your original payment method within 5–7 business days after our warehouse receives the item. Return shipping is free for defective items and $6.99 otherwise.",
+    answer: (p) =>
+      `Refunds go back to your original payment method within ${p.refundDays} business days after our warehouse receives the item. Return shipping is free for defective items and ${formatPrice(p.returnShippingFee)} otherwise.`,
   },
   {
     question: "What does the warranty cover?",
-    answer:
-      "Every product has a 1-year limited warranty against manufacturing defects, from the delivery date. Accidental damage, water damage and normal wear aren't covered.",
+    answer: (p) =>
+      `Every product has a ${p.warrantyYears}-year limited warranty against manufacturing defects, from the delivery date. Accidental damage, water damage and normal wear aren't covered.`,
   },
 ];
+
+const UNAVAILABLE = "We can't show this answer right now. Please try again in a minute.";
+
+const answerText = ({ answer }: Faq, policy?: StorePolicy) => {
+  if (typeof answer === "string") return answer;
+  return policy ? answer(policy) : UNAVAILABLE;
+};
 
 // Native <details>/<summary>: keyboard accessible and opens without any JavaScript or state.
 export const FaqSection = () => {
   const openWidget = useChatStore((s) => s.openWidget);
+  const policy = useStorefrontStore((s) => s.policy);
 
   return (
     <section id="faq" className="page-container scroll-mt-20 py-16">
@@ -70,7 +83,7 @@ export const FaqSection = () => {
                   <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
                 </svg>
               </summary>
-              <p className="pb-4 text-sm leading-relaxed text-slate-600">{f.answer}</p>
+              <p className="pb-4 text-sm leading-relaxed text-slate-600">{answerText(f, policy)}</p>
             </details>
           ))}
         </div>

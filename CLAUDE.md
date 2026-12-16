@@ -22,7 +22,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/src/agent/`: the agent harness (loop in `runAgent.ts`, tool definitions and validation in `tools.ts`, system prompt)
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
-- `server/src/knowledge/documents.ts`: saves a knowledge document and its embedded chunks together. The `Document` table is the source of truth
+- `server/src/knowledge/`: `documents.ts` saves knowledge documents and policy values together with the embedded chunks; `storePolicy.ts` validates the values and fills the documents' placeholders. The `Document` and `StorePolicy` tables are the source of truth
 - `server/knowledge/`: starter Markdown for that table, loaded by the seed only when a document is missing
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
@@ -63,8 +63,9 @@ cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_
 - The test setup refuses any `DATABASE_URL` whose database name doesn't end in `_test`, because the database tests `TRUNCATE` every table before each test. Never weaken that check.
 - Test files run one at a time (`fileParallelism: false`) because they share the test database. Rate limiters count in memory per test file: route tests replace `express-rate-limit` with a pass-through, and only `rateLimit.test.ts` checks the real limits.
 
-- Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` and `FaqSection.tsx` matches the starter documents in `server/knowledge/`. Change them together, or the page and the agent will contradict each other. A document edited in the admin panel doesn't update the page yet.
-- Editing a file in `server/knowledge/` doesn't change a database that already has that document: edit it in the admin panel. Never write to `Document.content` or `DocumentChunk` directly; use `saveDocument`, or the search index goes stale.
+- Policy numbers (return window, fees, delivery times, warranty) live in the single `StorePolicy` row. Never hardcode one on the store page or in a document: the page reads `GET /api/store-policy`, and documents use placeholders like `{{returnWindowDays}}`. A new value needs a migration plus `storePolicy.ts` on the server, and `api/storePolicy.ts`, `utils/policyFields.ts` and `StorePolicyForm.tsx` on the client.
+- Other storefront copy must still match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the rules written as sentences in `PolicyStrip.tsx`, `FaqSection.tsx` and `SiteFooter.tsx` match the documents. Change them together.
+- Editing a file in `server/knowledge/` doesn't change a database that already has that document: edit it in the admin panel. Never write to `Document.content`, `StorePolicy` or `DocumentChunk` directly; use `saveDocument` and `savePolicyValues`, or the search index goes stale.
 - No route grants the `admin` role, on purpose: anyone can sign up, and sign-up doesn't verify the email address. Promote an account in the database.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.

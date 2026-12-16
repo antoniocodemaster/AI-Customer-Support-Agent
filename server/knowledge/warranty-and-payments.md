@@ -1,6 +1,6 @@
 # Warranty
 
-All products carry a 1-year limited warranty against manufacturing defects, starting on the delivery date. Accidental damage, water damage and normal wear are not covered.
+All products carry a {{warrantyYears}}-year limited warranty against manufacturing defects, starting on the delivery date. Accidental damage, water damage and normal wear are not covered.
 
 For a warranty claim, the customer provides the order ID and a short description or photo of the problem. A human agent reviews the claim and arranges a repair or replacement.
 

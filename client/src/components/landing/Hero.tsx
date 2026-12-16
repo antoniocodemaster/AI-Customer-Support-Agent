@@ -1,8 +1,11 @@
 import { useChatStore } from "../../store/chatStore";
+import { useStorefrontStore } from "../../store/storefrontStore";
+import { formatPrice } from "../../utils/format";
 import { HeroProductArt } from "./HeroProductArt";
 
 export const Hero = () => {
   const openWidget = useChatStore((s) => s.openWidget);
+  const policy = useStorefrontStore((s) => s.policy);
 
   return (
     <section id="top" className="relative overflow-hidden bg-slate-950">
@@ -24,8 +27,10 @@ export const Hero = () => {
             Everyday tech <span className="block text-indigo-300">that just works.</span>
           </h1>
           <p className="mt-6 max-w-md text-lg text-slate-300">
-            Headphones, speakers, watches and the small stuff you lose every week. Free standard
-            shipping on orders over $50.
+            Headphones, speakers, watches and the small stuff you lose every week.{" "}
+            {policy
+              ? `Free standard shipping on orders over ${formatPrice(policy.freeShippingMinimum)}.`
+              : "Shipping to the US and Canada."}
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <a

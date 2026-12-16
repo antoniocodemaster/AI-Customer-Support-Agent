@@ -9,7 +9,7 @@ type DocumentCardProps = { document: KnowledgeDocument };
 
 export const DocumentCard = ({ document }: DocumentCardProps) => {
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
-  const editingDocumentId = useAdminStore((s) => s.editingDocumentId);
+  const editingId = useAdminStore((s) => s.editingId);
   const startEditing = useAdminStore((s) => s.startEditing);
 
   return (
@@ -28,11 +28,11 @@ export const DocumentCard = ({ document }: DocumentCardProps) => {
           </p>
         </div>
         {/* Only hides the button. The server refuses the change from anyone else. */}
-        {isAdmin && editingDocumentId !== document.id && (
+        {isAdmin && editingId !== document.id && (
           <button
             type="button"
             aria-label={`Edit ${document.title}`}
-            disabled={editingDocumentId !== undefined}
+            disabled={editingId !== undefined}
             onClick={() => startEditing(document.id)}
             className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50"
           >
@@ -42,11 +42,11 @@ export const DocumentCard = ({ document }: DocumentCardProps) => {
       </div>
 
       {/* Not tied to isAdmin: if the session expires mid-edit, the draft stays while they log in. */}
-      {editingDocumentId === document.id ? (
+      {editingId === document.id ? (
         <DocumentEditor document={document} />
       ) : (
         <div className="text-sm text-slate-700 [&_h1]:mb-2 [&_h1]:font-semibold [&_h1]:text-slate-900 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-slate-900">
-          <MarkdownMessage content={document.content} />
+          <MarkdownMessage content={document.renderedContent} />
         </div>
       )}
     </article>

@@ -11,9 +11,11 @@ import { prisma } from "../db";
  */
 export async function resetDatabase() {
   await prisma.$executeRaw`
-    TRUNCATE "User", "Session", "PasswordResetToken", "Document", "DocumentChunk",
+    TRUNCATE "User", "Session", "PasswordResetToken", "Document", "DocumentChunk", "StorePolicy",
              "Conversation", "Message", "Ticket", "Order" CASCADE
   `;
+  // The app expects this row to exist (its migration adds it). Empty data: the schema's defaults.
+  await prisma.storePolicy.create({ data: {} });
 }
 
 /** Creates a user straight in the database, skipping the signup route (and its rate limit). */

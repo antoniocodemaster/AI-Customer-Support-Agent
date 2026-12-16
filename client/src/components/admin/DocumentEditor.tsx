@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { KnowledgeDocument } from "../../api/admin";
 import { useAdminStore } from "../../store/adminStore";
+import { POLICY_FIELDS } from "../../utils/policyFields";
 
 type DocumentEditorProps = { document: KnowledgeDocument };
 
@@ -36,8 +37,9 @@ export const DocumentEditor = ({ document }: DocumentEditorProps) => {
         />
       </label>
       <p className="text-xs text-slate-500">
-        The agent answers from the new text as soon as it's saved. The store page's policy strip and
-        FAQ are separate text and don't change with it.
+        The agent answers from the new text as soon as it's saved. For a number the store page also
+        shows, use its placeholder, so both always agree:{" "}
+        {POLICY_FIELDS.map(({ key }) => `{{${key}}}`).join(", ")}.
       </p>
 
       {/* The layout shows errors at the top of the page, which may be scrolled out of view here. */}

@@ -56,8 +56,10 @@ export type Order = {
 export type KnowledgeDocument = {
   id: string;
   title: string;
-  /** Markdown. */
+  /** Markdown as the admin writes it, with placeholders like {{returnWindowDays}}. */
   content: string;
+  /** The same text with the policy values filled in: what the agent reads. */
+  renderedContent: string;
   updatedAt: string;
   /** How many pieces the text was split into for the agent's search. 0 means it can't find it. */
   chunkCount: number;

@@ -67,6 +67,7 @@ describe("GET /api/admin/documents", () => {
         id: "returns",
         title: "Returns and refunds",
         content: OLD_TEXT,
+        renderedContent: OLD_TEXT,
         updatedAt: expect.any(String),
         chunkCount: 1,
       },
@@ -139,6 +140,20 @@ describe("PATCH /api/admin/documents/:id", () => {
     expect(res.status).toBe(400);
     if (message) expect(res.body.error).toBe(message);
     expect(await stored()).toEqual({ content: OLD_TEXT, chunks: [OLD_TEXT] });
+  });
+
+  it("fills in placeholders for the agent, and refuses ones that don't exist", async () => {
+    const agent = await agentWithRole("admin");
+    const template = "Return items within {{returnWindowDays}} days.";
+
+    const saved = await agent.patch(url).send({ content: template });
+    expect(saved.body).toMatchObject({ content: template, renderedContent: OLD_TEXT });
+    expect(await stored()).toEqual({ content: template, chunks: [OLD_TEXT] });
+
+    const typo = await agent.patch(url).send({ content: "Within {{returnDays}} days." });
+    expect(typo.status).toBe(400);
+    expect(typo.body.error).toBe("Unknown placeholder: {{returnDays}}");
+    expect(await stored()).toEqual({ content: template, chunks: [OLD_TEXT] });
   });
 
   it("answers 404 for an unknown document, without an embedding call", async () => {

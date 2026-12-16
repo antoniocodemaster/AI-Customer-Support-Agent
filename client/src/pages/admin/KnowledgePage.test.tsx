@@ -6,20 +6,25 @@ import type { KnowledgeDocument } from "../../api/admin";
 import * as authApi from "../../api/auth";
 import type { User } from "../../api/auth";
 import { HttpError } from "../../api/http";
+import * as storePolicyApi from "../../api/storePolicy";
+import type { StorePolicy } from "../../api/storePolicy";
 import { AuthModal } from "../../components/admin/AuthModal";
 import { useAdminStore } from "../../store/adminStore";
 import { useAuthStore } from "../../store/authStore";
 import { KnowledgePage } from "./KnowledgePage";
 
 vi.mock("../../api/admin", () => ({ getDocuments: vi.fn(), updateDocument: vi.fn() }));
+vi.mock("../../api/storePolicy", () => ({ getStorePolicy: vi.fn(), updateStorePolicy: vi.fn() }));
 vi.mock("../../api/auth", () => ({ login: vi.fn() }));
 const admin = vi.mocked(adminApi);
 const auth = vi.mocked(authApi);
+const policyApi = vi.mocked(storePolicyApi);
 
 const returns: KnowledgeDocument = {
   id: "returns",
   title: "Returns and refunds",
-  content: "Return items within 30 days.",
+  content: "Return items within {{returnWindowDays}} days.",
+  renderedContent: "Return items within 30 days.",
   updatedAt: "2026-12-15T10:00:00.000Z",
   chunkCount: 1,
 };
@@ -28,7 +33,21 @@ const shipping: KnowledgeDocument = {
   id: "shipping",
   title: "Shipping",
   content: "Standard shipping takes 3–5 days.",
+  renderedContent: "Standard shipping takes 3–5 days.",
 };
+const policy: StorePolicy = {
+  returnWindowDays: 30,
+  returnShippingFee: "6.99",
+  refundDays: "5–7",
+  freeShippingMinimum: "50.00",
+  standardShippingFee: "5.99",
+  standardShippingDays: "3–5",
+  expressShippingFee: "14.99",
+  expressShippingDays: "1–2",
+  warrantyYears: 1,
+};
+const inTenDays = "Return items within 10 days.";
+const savedReturns = { ...returns, content: inTenDays, renderedContent: inTenDays };
 const owner: User = { id: "user-1", email: "owner@example.com", role: "admin" };
 
 const renderPage = async (user: User | null) => {
@@ -39,7 +58,7 @@ const renderPage = async (user: User | null) => {
       <AuthModal />
     </>,
   );
-  await screen.findByText(returns.content);
+  await screen.findByText(returns.renderedContent);
 };
 
 const editor = () => screen.getByRole("textbox", { name: "Returns and refunds (Markdown)" });
@@ -59,6 +78,7 @@ beforeEach(() => {
   useAdminStore.setState(useAdminStore.getInitialState(), true);
   useAuthStore.setState(useAuthStore.getInitialState(), true);
   admin.getDocuments.mockResolvedValue([returns, shipping]);
+  policyApi.getStorePolicy.mockResolvedValue(policy);
 });
 
 describe("reading the knowledge base", () => {
@@ -75,7 +95,7 @@ describe("reading the knowledge base", () => {
 
 describe("an admin editing a document", () => {
   it("saves the new text and shows it", async () => {
-    admin.updateDocument.mockResolvedValue({ ...returns, content: "Return items within 10 days." });
+    admin.updateDocument.mockResolvedValue(savedReturns);
     await renderPage(owner);
 
     await changeReturnWindow();
@@ -105,7 +125,7 @@ describe("an admin editing a document", () => {
     await user.type(editor(), " Extra text.");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(screen.getByText(returns.content)).toBeInTheDocument();
+    expect(screen.getByText(returns.renderedContent)).toBeInTheDocument();
     expect(admin.updateDocument).not.toHaveBeenCalled();
   });
 
@@ -123,7 +143,7 @@ describe("an admin editing a document", () => {
   it("keeps the draft when the session expired, and saves it after logging back in", async () => {
     admin.updateDocument
       .mockRejectedValueOnce(new HttpError("Please log in to do that.", 401))
-      .mockResolvedValueOnce({ ...returns, content: "Return items within 10 days." });
+      .mockResolvedValueOnce(savedReturns);
     auth.login.mockResolvedValue({ user: owner });
     await renderPage(owner);
 
@@ -138,5 +158,41 @@ describe("an admin editing a document", () => {
     expect(admin.updateDocument).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByText("Return items within 10 days.")).toBeInTheDocument();
+  });
+});
+
+describe("the store policy values", () => {
+  const openForm = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Edit store policy values" }));
+    const returnWindow = screen.getByRole("textbox", { name: "Return window (days)" });
+    await user.clear(returnWindow);
+    await user.type(returnWindow, "10");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    return returnWindow;
+  };
+
+  it("saves a changed value and refreshes the documents that use it", async () => {
+    policyApi.updateStorePolicy.mockResolvedValue({ ...policy, returnWindowDays: 10 });
+    await renderPage(owner);
+    admin.getDocuments.mockResolvedValue([{ ...returns, renderedContent: inTenDays }, shipping]);
+
+    await openForm();
+
+    expect(policyApi.updateStorePolicy).toHaveBeenCalledWith({ ...policy, returnWindowDays: 10 });
+    expect(await screen.findByText(inTenDays)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the form open with the server's message when a value is refused", async () => {
+    policyApi.updateStorePolicy.mockRejectedValue(
+      new HttpError("The return window is wrong.", 400),
+    );
+    await renderPage(owner);
+
+    const returnWindow = await openForm();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The return window is wrong.");
+    expect(returnWindow).toHaveValue("10");
   });
 });

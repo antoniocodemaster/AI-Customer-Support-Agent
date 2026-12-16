@@ -17,9 +17,13 @@ import {
   type TicketStatus,
 } from "../api/admin";
 import { HttpError } from "../api/http";
+import { getStorePolicy, updateStorePolicy, type StorePolicy } from "../api/storePolicy";
 import { useAuthStore } from "./authStore";
 
 export type TicketFilter = "all" | TicketStatus;
+
+/** The editingId of the policy values form. Documents use their own id. */
+export const POLICY_EDITOR_ID = "store-policy";
 
 type AdminState = {
   stats?: AdminStats;
@@ -29,8 +33,9 @@ type AdminState = {
   ticketFilter: TicketFilter;
   orders: Order[];
   documents: KnowledgeDocument[];
-  /** The document open in the editor, if any. One at a time, so a draft is never lost by accident. */
-  editingDocumentId?: string;
+  storePolicy?: StorePolicy;
+  /** What is open in an editor, if anything. One at a time, so a draft is never lost by accident. */
+  editingId?: string;
   isLoading: boolean;
   error?: string;
   loadStats: () => Promise<void>;
@@ -40,11 +45,13 @@ type AdminState = {
   setTicketFilter: (filter: TicketFilter) => Promise<void>;
   setTicketStatus: (id: string, status: TicketStatus) => Promise<void>;
   loadOrders: () => Promise<void>;
-  loadDocuments: () => Promise<void>;
-  startEditing: (documentId: string) => void;
+  /** Loads the Knowledge page: the documents and the policy values they use. */
+  loadKnowledge: () => Promise<void>;
+  startEditing: (id: string) => void;
   stopEditing: () => void;
   /** Closes the editor only once the server has saved, so a failed save keeps the draft. */
   saveDocument: (id: string, content: string) => Promise<void>;
+  saveStorePolicy: (policy: StorePolicy) => Promise<void>;
 };
 
 export const useAdminStore = create<AdminState>((set, get) => {
@@ -115,24 +122,33 @@ export const useAdminStore = create<AdminState>((set, get) => {
 
     loadOrders: () => run(async () => set({ orders: await getOrders() })),
 
-    loadDocuments: () =>
+    loadKnowledge: () =>
       run(async () => {
         // Runs when the page opens: an editor left open on an earlier visit has lost its draft.
-        set({ editingDocumentId: undefined });
-        set({ documents: await getDocuments() });
+        set({ editingId: undefined });
+        const [documents, storePolicy] = await Promise.all([getDocuments(), getStorePolicy()]);
+        set({ documents, storePolicy });
       }),
 
-    startEditing: (documentId) => set({ editingDocumentId: documentId, error: undefined }),
+    startEditing: (id) => set({ editingId: id, error: undefined }),
 
-    stopEditing: () => set({ editingDocumentId: undefined, error: undefined }),
+    stopEditing: () => set({ editingId: undefined, error: undefined }),
 
     saveDocument: (id, content) =>
       run(async () => {
         const updated = await updateDocument(id, content);
         set((s) => ({
           documents: s.documents.map((d) => (d.id === id ? updated : d)),
-          editingDocumentId: undefined,
+          editingId: undefined,
         }));
+      }),
+
+    saveStorePolicy: (policy) =>
+      run(async () => {
+        const storePolicy = await updateStorePolicy(policy);
+        set({ storePolicy, editingId: undefined });
+        // The documents' text changed too, wherever it uses one of these values.
+        set({ documents: await getDocuments() });
       }),
   };
 });
