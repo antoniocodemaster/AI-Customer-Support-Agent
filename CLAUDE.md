@@ -23,7 +23,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
 - `server/src/knowledge/`: `documents.ts` saves knowledge documents and policy values together with the embedded chunks; `storePolicy.ts` validates the values and fills the documents' placeholders. The `Document` and `StorePolicy` tables are the source of truth
-- `server/knowledge/`: starter Markdown for that table, loaded by the seed only when a document is missing
+- `server/prisma/seed.ts`: all seed data (sample orders and starter policy documents). A document is only added when it's missing
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session, and editing documents needs the `admin` role (`requireAdmin`)
@@ -65,7 +65,7 @@ cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_
 
 - Policy numbers (return window, fees, delivery times, warranty) live in the single `StorePolicy` row. Never hardcode one on the store page or in a document: the page reads `GET /api/store-policy`, and documents use placeholders like `{{returnWindowDays}}`. A new value needs a migration plus `storePolicy.ts` on the server, and `api/storePolicy.ts`, `utils/policyFields.ts` and `StorePolicyForm.tsx` on the client.
 - Other storefront copy must still match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the rules written as sentences in `PolicyStrip.tsx`, `FaqSection.tsx` and `SiteFooter.tsx` match the documents. Change them together.
-- Editing a file in `server/knowledge/` doesn't change a database that already has that document: edit it in the admin panel. Never write to `Document.content`, `StorePolicy` or `DocumentChunk` directly; use `saveDocument` and `savePolicyValues`, or the search index goes stale.
+- Editing a document in `seed.ts` doesn't change a database that already has it: edit it in the admin panel. Never write to `Document.content`, `StorePolicy` or `DocumentChunk` directly; use `saveDocument` and `savePolicyValues`, or the search index goes stale.
 - No route grants the `admin` role, on purpose: anyone can sign up, and sign-up doesn't verify the email address. Promote an account in the database.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.

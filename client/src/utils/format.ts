@@ -5,7 +5,7 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 
-// The store sells in US dollars (see server/knowledge/warranty-and-payments.md).
+// The store sells in US dollars (see the warranty and payments document in server/prisma/seed.ts).
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",

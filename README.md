@@ -104,7 +104,7 @@ Core files: [`runAgent.ts`](server/src/agent/runAgent.ts) · [`tools.ts`](server
 
 ## RAG pipeline
 
-The `Document` table (text) and the `StorePolicy` table (numbers) are the source of truth, and `DocumentChunk` is the search index built from them. The Markdown files in `server/knowledge/` are only the starter text: the seed script adds each one if the database doesn't have it yet, and never overwrites an edited document.
+The `Document` table (text) and the `StorePolicy` table (numbers) are the source of truth, and `DocumentChunk` is the search index built from them. The seed script (`server/prisma/seed.ts`) adds the starter documents to a new database, and never overwrites an edited document.
 
 **Ingestion** (when an admin saves a document or a policy value, or `npm run ingest` for all documents): Markdown from the `Document` table → placeholders filled in with the policy values → split into paragraph-aligned chunks of up to 1,000 characters → embedded with `nomic-embed-text` on Ollama or `text-embedding-3-small` on OpenAI (768 dimensions either way: the OpenAI model is asked for 768) → stored in a `vector(768)` column.
 
@@ -348,7 +348,6 @@ flowchart LR
 │       └── test/            Test setup and helpers
 ├── server/                  Express API
 │   ├── prisma/              Schema, migrations, seed data
-│   ├── knowledge/           Starter help-center documents, loaded by the seed script
 │   └── src/
 │       ├── agent/           Agent loop, system prompt, tool definitions
 │       ├── auth/            Password hashing, sessions, the requireAuth and requireAdmin middleware
