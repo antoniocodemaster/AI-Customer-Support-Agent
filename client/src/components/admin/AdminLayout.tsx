@@ -6,6 +6,7 @@ import { AccountBar } from "./AccountBar";
 import { AuthModal } from "./AuthModal";
 import { StoreLogo } from "../shared/StoreLogo";
 import { ArrowLeftIcon } from "../../icons/ArrowLeftIcon";
+import { BookIcon } from "../../icons/BookIcon";
 import { BoxIcon } from "../../icons/BoxIcon";
 import { ChatBubbleIcon } from "../../icons/ChatBubbleIcon";
 import { GridIcon } from "../../icons/GridIcon";
@@ -16,6 +17,7 @@ const NAV = [
   { to: "/admin/conversations", label: "Conversations", end: false, Icon: ChatBubbleIcon },
   { to: "/admin/tickets", label: "Tickets", end: false, Icon: TicketIcon },
   { to: "/admin/orders", label: "Orders", end: false, Icon: BoxIcon },
+  { to: "/admin/knowledge", label: "Knowledge", end: false, Icon: BookIcon },
 ];
 
 // Dark sidebar from the `md` breakpoint up, matching the store's dark hero and footer.

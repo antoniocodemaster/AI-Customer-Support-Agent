@@ -18,7 +18,7 @@ vi.mock("../../api/auth", () => ({
 const admin = vi.mocked(adminApi);
 const auth = vi.mocked(authApi);
 
-const staff = { id: "user-1", email: "staff@example.com" };
+const staff = { id: "user-1", email: "staff@example.com", role: "user" as const };
 
 // The tickets page renders both: the button and, at the app's top level, the dialog.
 const renderTicketPage = () =>

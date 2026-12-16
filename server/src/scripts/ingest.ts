@@ -1,36 +1,22 @@
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { prisma } from "../db";
-import { embed, toVectorLiteral } from "../llm/client";
-import { chunk } from "./chunk";
+import { reindexDocument } from "../knowledge/documents";
 
-const KNOWLEDGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../knowledge");
-
+// Re-embeds every document in the database. Saving one in the admin panel already does this for
+// that document, so this is for a fresh database or after changing the embedding model.
 async function main() {
-  const files = (await readdir(KNOWLEDGE_DIR)).filter((f) => f.endsWith(".md"));
-  if (files.length === 0) {
-    console.log(`No .md files in ${KNOWLEDGE_DIR}`);
+  const documents = await prisma.document.findMany({ orderBy: { id: "asc" } });
+  if (documents.length === 0) {
+    console.log("No documents in the database. Run `npx prisma db seed` first.");
     return;
   }
 
-  await prisma.documentChunk.deleteMany();
-
   let total = 0;
-  for (const file of files) {
-    const text = await readFile(path.join(KNOWLEDGE_DIR, file), "utf8");
-    const chunks = chunk(text);
-    const vectors = await embed(chunks);
-    for (let i = 0; i < chunks.length; i++) {
-      await prisma.$executeRaw`
-        INSERT INTO "DocumentChunk" (id, source, content, embedding, "createdAt")
-        VALUES (gen_random_uuid()::text, ${file}, ${chunks[i]}, ${toVectorLiteral(vectors[i])}::vector, now())
-      `;
-    }
-    total += chunks.length;
-    console.log(`${file}: ${chunks.length} chunks`);
+  for (const document of documents) {
+    const count = await reindexDocument(document);
+    total += count;
+    console.log(`${document.id}: ${count} chunks`);
   }
-  console.log(`Ingested ${total} chunks from ${files.length} files.`);
+  console.log(`Ingested ${total} chunks from ${documents.length} documents.`);
 }
 
 main()

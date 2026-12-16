@@ -22,10 +22,11 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/src/agent/`: the agent harness (loop in `runAgent.ts`, tool definitions and validation in `tools.ts`, system prompt)
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
-- `server/knowledge/`: Markdown documents embedded by `npm run ingest`
+- `server/src/knowledge/`: `documents.ts` saves knowledge documents and policy values together with the embedded chunks; `storePolicy.ts` validates the values and fills the documents' placeholders. The `Document` and `StorePolicy` tables are the source of truth
+- `server/prisma/seed.ts`: all seed data (sample orders and starter policy documents). A document is only added when it's missing
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
-- `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session
+- `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session, and editing documents needs the `admin` role (`requireAdmin`)
 - `server/src/auth/` + `server/src/routes/auth.ts` + `client/src/store/authStore.ts`: database-session auth (httpOnly cookie, scrypt, Resend reset emails; console fallback when `RESEND_API_KEY` is empty)
 - Server tests: `*.test.ts` next to the file they test (Vitest + supertest); shared helpers (database reset, test users, the test-database guard) in `server/src/test/`
 - Client tests: `*.test.ts(x)` next to the file they test (Vitest + React Testing Library in jsdom); setup and helpers in `client/src/test/`. Conventions in `client/CLAUDE.md`
@@ -48,7 +49,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 docker compose up -d                 # Postgres + pgvector
 cd server && npm run dev             # API on :3001
 cd client && npm run dev             # store + chat widget on :5173, chat on /chat, admin on /admin (proxies /api)
-cd server && npm run ingest          # re-embed server/knowledge/
+cd server && npm run ingest          # re-embed every document in the database
 cd server && npx prisma migrate dev  # after schema changes
 cd server && npm test                # all server tests (needs Postgres running and the test database)
 cd server && npm run test:watch      # re-runs affected tests on every save
@@ -62,7 +63,10 @@ cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_
 - The test setup refuses any `DATABASE_URL` whose database name doesn't end in `_test`, because the database tests `TRUNCATE` every table before each test. Never weaken that check.
 - Test files run one at a time (`fileParallelism: false`) because they share the test database. Rate limiters count in memory per test file: route tests replace `express-rate-limit` with a pass-through, and only `rateLimit.test.ts` checks the real limits.
 
-- Storefront copy must match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the shipping, returns and warranty text in `PolicyStrip.tsx` and `FaqSection.tsx` matches `server/knowledge/`. Change them together, or the page and the agent will contradict each other.
+- Policy numbers (return window, fees, delivery times, warranty) live in the single `StorePolicy` row. Never hardcode one on the store page or in a document: the page reads `GET /api/store-policy`, and documents use placeholders like `{{returnWindowDays}}`. A new value needs a migration plus `storePolicy.ts` on the server, and `api/storePolicy.ts`, `utils/policyFields.ts` and `StorePolicyForm.tsx` on the client.
+- Other storefront copy must still match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the rules written as sentences in `PolicyStrip.tsx`, `FaqSection.tsx` and `SiteFooter.tsx` match the documents. Change them together.
+- Editing a document in `seed.ts` doesn't change a database that already has it: edit it in the admin panel. Never write to `Document.content`, `StorePolicy` or `DocumentChunk` directly; use `saveDocument` and `savePolicyValues`, or the search index goes stale.
+- No route grants the `admin` role, on purpose: anyone can sign up, and sign-up doesn't verify the email address. Promote an account in the database.
 
 - Embedding size must match everywhere: `vector(768)` in `schema.prisma`, `EMBEDDING_DIMENSIONS`, and the embedding model. OpenAI's `text-embedding-3-small` is asked for 768 via the `dimensions` option. A model that can't produce 768 means a migration.
 - Admin `GET` routes must never change data. The auth guard in `routes/admin.ts` lets every `GET`/`HEAD`/`OPTIONS` through without a session, so an action behind a `GET` would be open to anyone. Actions use `POST`/`PATCH`/`DELETE`.

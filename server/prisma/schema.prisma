@@ -10,11 +10,19 @@ datasource db {
 }
 
 
+// Anyone can sign up, so a new account is always a plain "user". No route changes a role:
+// an admin is promoted directly in the database.
+enum Role {
+  user
+  admin
+}
+
 // Staff accounts for the admin panel. Anyone can sign up: the panel is a public demo.
 model User {
   id                  String               @id @default(cuid())
   email               String               @unique // stored lowercase
   passwordHash        String // scrypt, "salt:hash" in hex
+  role                Role                 @default(user)
   createdAt           DateTime             @default(now())
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
@@ -44,13 +52,46 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+// What the agent knows about the store's policies. The source of truth, edited in the admin panel.
+model Document {
+  id        String          @id // e.g. "returns"
+  title     String
+  content   String // Markdown, with placeholders like {{returnWindowDays}} for StorePolicy values
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  chunks    DocumentChunk[]
+}
+
+// The facts that both the store page and the agent's documents state. One row, with id 1, created
+// by its migration. Never edit it directly: savePolicyValues (src/knowledge/documents.ts) also
+// updates the search index.
+model StorePolicy {
+  id                   Int      @id @default(1)
+  returnWindowDays     Int      @default(30)
+  returnShippingFee    Decimal  @default(6.99) @db.Decimal(10, 2)
+  refundDays           String   @default("5–7") // business days
+  freeShippingMinimum  Decimal  @default(50) @db.Decimal(10, 2)
+  standardShippingFee  Decimal  @default(5.99) @db.Decimal(10, 2)
+  standardShippingDays String   @default("3–5") // business days
+  expressShippingFee   Decimal  @default(14.99) @db.Decimal(10, 2)
+  expressShippingDays  String   @default("1–2") // business days
+  warrantyYears        Int      @default(1)
+  updatedAt            DateTime @updatedAt
+}
+
+// Search index built from Document and StorePolicy: the filled-in text in pieces, each with its
+// embedding. Never edit it directly: saveDocument (src/knowledge/documents.ts) changes a document
+// and its chunks together.
 // Embedding size must match EMBEDDING_DIMENSIONS (768 for nomic-embed-text).
 model DocumentChunk {
-  id        String                      @id @default(cuid())
-  source    String
-  content   String
-  embedding Unsupported("vector(768)")?
-  createdAt DateTime                    @default(now())
+  id         String                      @id @default(cuid())
+  documentId String
+  document   Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content    String
+  embedding  Unsupported("vector(768)")?
+  createdAt  DateTime                    @default(now())
+
+  @@index([documentId])
 }
 
 model Conversation {

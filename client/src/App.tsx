@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import { ConversationDetailPage } from "./pages/admin/ConversationDetailPage";
 import { ConversationsPage } from "./pages/admin/ConversationsPage";
+import { KnowledgePage } from "./pages/admin/KnowledgePage";
 import { OrdersPage } from "./pages/admin/OrdersPage";
 import { OverviewPage } from "./pages/admin/OverviewPage";
 import { ResetPasswordPage } from "./pages/admin/ResetPasswordPage";
@@ -20,6 +21,7 @@ export const App = () => {
         <Route path="conversations/:id" element={<ConversationDetailPage />} />
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="orders" element={<OrdersPage />} />
+        <Route path="knowledge" element={<KnowledgePage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
       </Route>
     </Routes>

@@ -1,8 +1,8 @@
 import { useChatStore } from "../../store/chatStore";
 
 // Starter questions under the greeting, shown only until the first message. Each one is
-// something the agent can really answer: ORD-1001 is in server/prisma/seed.ts, the rest
-// come from server/knowledge/, and the last one opens a ticket.
+// something the agent can really answer: ORD-1001 and the policy
+// documents are in server/prisma/seed.ts, and the last one opens a ticket.
 const REPLIES = [
   { label: "Track order ORD-1001", question: "Where is my order ORD-1001?" },
   { label: "Return policy", question: "What's your return policy?" },

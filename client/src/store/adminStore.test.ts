@@ -62,7 +62,9 @@ describe("loading and errors", () => {
   });
 
   it("asks the visitor to log in again when the session is gone (401), instead of an error", async () => {
-    useAuthStore.setState({ user: { id: "user-1", email: "staff@example.com" } });
+    useAuthStore.setState({
+      user: { id: "user-1", email: "staff@example.com", role: "user" as const },
+    });
     api.updateTicketStatus.mockRejectedValue(new HttpError("Please log in to do that.", 401));
 
     await state().setTicketStatus("t1", "resolved");
@@ -93,7 +95,7 @@ describe("session expired on the server", () => {
   // which refuses it. After logging in again, the same change must go through without
   // a second click.
   it("resolves the ticket after the visitor logs back in", async () => {
-    const staff = { id: "user-1", email: "staff@example.com" };
+    const staff = { id: "user-1", email: "staff@example.com", role: "user" as const };
     useAuthStore.setState({ user: staff });
     useAdminStore.setState({ ticketFilter: "open", tickets: [listItem("t1")] });
     api.updateTicketStatus
@@ -114,7 +116,9 @@ describe("session expired on the server", () => {
   });
 
   it("drops the change if the visitor closes the login dialog instead", async () => {
-    useAuthStore.setState({ user: { id: "user-1", email: "staff@example.com" } });
+    useAuthStore.setState({
+      user: { id: "user-1", email: "staff@example.com", role: "user" as const },
+    });
     api.updateTicketStatus.mockRejectedValueOnce(new HttpError("Please log in to do that.", 401));
 
     await state().setTicketStatus("t1", "resolved");

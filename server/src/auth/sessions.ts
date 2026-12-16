@@ -1,3 +1,4 @@
+import type { Role } from "@prisma/client";
 import type { Request, Response } from "express";
 import { config } from "../config";
 import { prisma } from "../db";
@@ -6,7 +7,7 @@ import { createToken, hashToken } from "./tokens";
 const COOKIE_NAME = "session";
 const SESSION_DAYS = 7;
 
-export type AuthUser = { id: string; email: string };
+export type AuthUser = { id: string; email: string; role: Role };
 
 /** Creates a session row and sets the httpOnly cookie that carries its token. */
 export const startSession = async (res: Response, userId: string) => {
@@ -49,7 +50,7 @@ export const getSessionUser = async (req: Request): Promise<AuthUser | null> => 
 
   const session = await prisma.session.findUnique({
     where: { id: hashToken(token) },
-    include: { user: { select: { id: true, email: true } } },
+    include: { user: { select: { id: true, email: true, role: true } } },
   });
   if (!session) return null;
   if (session.expiresAt < new Date()) {
