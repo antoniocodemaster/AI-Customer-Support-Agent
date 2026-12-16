@@ -10,7 +10,7 @@ Group by type first, then by feature (`landing`, `chat`, `admin`):
 src/
 ├── pages/<feature>/        Route-level components, one per URL (LandingPage, ChatPage, TicketsPage…)
 ├── components/<feature>/   Components used by those pages (ChatWidget, AdminLayout, StatusBadge…)
-├── icons/                  Hand-drawn SVG icon components, for any feature (UsbCableIcon)
+├── icons/                  Hand-drawn SVG icon components, for any feature (TicketIcon). Product images are files in `public/images/products/`
 ├── store/                  Zustand stores, one per feature (chatStore, adminStore, authStore)
 ├── api/                    Typed API clients + the shared `request` helper (http.ts)
 ├── utils/                  Plain helper functions, no JSX (format.ts)

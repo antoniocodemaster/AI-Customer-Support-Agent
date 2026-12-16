@@ -112,6 +112,24 @@ model Message {
   @@index([conversationId, createdAt])
 }
 
+enum ProductCategory {
+  audio
+  wearables
+  accessories
+}
+
+// What the store sells. Orders keep their own copy of product names and totals, so changing a
+// price here never rewrites what a customer already paid.
+model Product {
+  id          String          @id // e.g. "smart-watch"
+  name        String
+  description String
+  price       Decimal         @db.Decimal(10, 2) // US dollars
+  category    ProductCategory
+  imageUrl    String // a file in client/public, e.g. "/images/products/smart-watch.svg", or a full URL
+  updatedAt   DateTime        @updatedAt
+}
+
 model Order {
   id            String   @id // e.g. "ORD-1001"
   customerEmail String

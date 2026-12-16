@@ -15,7 +15,7 @@ const GREETING: DisplayMessage = {
   content: [
     "Hi! I'm the **Acme Gadgets AI assistant**.",
     "",
-    "I can track your order (try `ORD-1001`) and answer questions about shipping, returns and warranty. If I can't solve it, I'll pass you to a person on our team.",
+    "I can help you find a product, track your order (try `ORD-1001`) and answer questions about shipping, returns and warranty. If I can't solve it, I'll pass you to a person on our team.",
   ].join("\n"),
   createdAt: "",
 };

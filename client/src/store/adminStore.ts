@@ -17,6 +17,7 @@ import {
   type TicketStatus,
 } from "../api/admin";
 import { HttpError } from "../api/http";
+import { getProducts, type Product } from "../api/products";
 import { getStorePolicy, updateStorePolicy, type StorePolicy } from "../api/storePolicy";
 import { useAuthStore } from "./authStore";
 
@@ -32,6 +33,7 @@ type AdminState = {
   tickets: TicketListItem[];
   ticketFilter: TicketFilter;
   orders: Order[];
+  products: Product[];
   documents: KnowledgeDocument[];
   storePolicy?: StorePolicy;
   /** What is open in an editor, if anything. One at a time, so a draft is never lost by accident. */
@@ -45,6 +47,7 @@ type AdminState = {
   setTicketFilter: (filter: TicketFilter) => Promise<void>;
   setTicketStatus: (id: string, status: TicketStatus) => Promise<void>;
   loadOrders: () => Promise<void>;
+  loadProducts: () => Promise<void>;
   /** Loads the Knowledge page: the documents and the policy values they use. */
   loadKnowledge: () => Promise<void>;
   startEditing: (id: string) => void;
@@ -78,6 +81,7 @@ export const useAdminStore = create<AdminState>((set, get) => {
     tickets: [],
     ticketFilter: "open",
     orders: [],
+    products: [],
     documents: [],
     isLoading: false,
 
@@ -121,6 +125,8 @@ export const useAdminStore = create<AdminState>((set, get) => {
       }),
 
     loadOrders: () => run(async () => set({ orders: await getOrders() })),
+
+    loadProducts: () => run(async () => set({ products: await getProducts() })),
 
     loadKnowledge: () =>
       run(async () => {

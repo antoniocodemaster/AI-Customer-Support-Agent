@@ -1,67 +1,16 @@
-import type { ComponentType } from "react";
+import type { ProductCategory } from "../../api/products";
+import { useStorefrontStore } from "../../store/storefrontStore";
+import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from "../../utils/productCategories";
 import { ProductCard } from "./ProductCard";
-import { BluetoothSpeakerIcon } from "../../icons/BluetoothSpeakerIcon";
-import { HeadphonesIcon } from "../../icons/HeadphonesIcon";
-import { PhoneCaseIcon } from "../../icons/PhoneCaseIcon";
-import { SmartWatchIcon } from "../../icons/SmartWatchIcon";
-import { UsbCableIcon } from "../../icons/UsbCableIcon";
-import {
-  CATEGORY_LABELS,
-  useStorefrontStore,
-  type ProductCategory,
-} from "../../store/storefrontStore";
 
-// The products in the seeded orders (server/prisma/seed.ts), priced to match their order totals.
-const PRODUCTS: {
-  name: string;
-  price: number;
-  category: ProductCategory;
-  Image: ComponentType<{ className?: string }>;
-  blurb: string;
-}[] = [
-  {
-    name: "Wireless Headphones",
-    price: 89.99,
-    category: "audio",
-    Image: HeadphonesIcon,
-    blurb: "Over-ear, noise cancelling, 30-hour battery.",
-  },
-  {
-    name: "Smart Watch",
-    price: 199,
-    category: "wearables",
-    Image: SmartWatchIcon,
-    blurb: "Heart rate, sleep tracking and a week of battery.",
-  },
-  {
-    name: "Bluetooth Speaker",
-    price: 59.99,
-    category: "audio",
-    Image: BluetoothSpeakerIcon,
-    blurb: "Pocket-sized, splash resistant, surprisingly loud.",
-  },
-  {
-    name: "Phone Case",
-    price: 20,
-    category: "accessories",
-    Image: PhoneCaseIcon,
-    blurb: "Slim, grippy, drop tested.",
-  },
-  {
-    name: "USB-C Cable",
-    price: 7.25,
-    category: "accessories",
-    Image: UsbCableIcon,
-    blurb: "Braided, 2 m, fast charging. Buy two, lose one.",
-  },
-];
-
-const FILTERS: (ProductCategory | "all")[] = ["all", "audio", "wearables", "accessories"];
+const FILTERS: (ProductCategory | "all")[] = ["all", ...PRODUCT_CATEGORIES];
 
 export const ProductGrid = () => {
   const category = useStorefrontStore((s) => s.category);
   const setCategory = useStorefrontStore((s) => s.setCategory);
-  const visible = category === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.category === category);
+  const products = useStorefrontStore((s) => s.products);
+  const productsFailed = useStorefrontStore((s) => s.productsFailed);
+  const visible = products?.filter((p) => category === "all" || p.category === category);
 
   return (
     <section id="products" className="page-container scroll-mt-20 py-16">
@@ -88,17 +37,25 @@ export const ProductGrid = () => {
           ))}
         </div>
       </div>
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {visible.map(({ name, price, blurb, Image }) => (
-          <ProductCard
-            key={name}
-            name={name}
-            price={price}
-            blurb={blurb}
-            image={<Image className="h-28 w-28" />}
-          />
-        ))}
-      </div>
+      {visible && visible.length > 0 ? (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {visible.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      ) : (
+        // About as tall as a row of cards, so the page doesn't jump when the products arrive.
+        <p
+          role="status"
+          className="mt-8 flex min-h-80 items-center justify-center rounded-2xl bg-slate-50 px-4 text-center text-slate-500"
+        >
+          {productsFailed
+            ? "We can't show our products right now. Please try again in a moment."
+            : visible
+              ? "No products here yet."
+              : "Loading products…"}
+        </p>
+      )}
     </section>
   );
 };

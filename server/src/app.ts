@@ -6,6 +6,7 @@ import { CONTACT_LINE } from "./demo";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { chatRouter } from "./routes/chat";
+import { productsRouter } from "./routes/products";
 import { storePolicyRouter } from "./routes/storePolicy";
 
 // Builds the Express app without starting it, so tests can send it requests in memory
@@ -23,6 +24,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/store-policy", storePolicyRouter);
+app.use("/api/products", productsRouter);
 app.use("/api", chatRouter);
 app.use("/api/admin", adminRouter);
 

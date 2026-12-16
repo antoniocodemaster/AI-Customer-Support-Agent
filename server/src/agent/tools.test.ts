@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { escalateToHuman } from "../tools/escalateToHuman";
 import { getOrderStatus } from "../tools/getOrderStatus";
 import { searchKnowledgeBase } from "../tools/searchKnowledgeBase";
+import { searchProducts } from "../tools/searchProducts";
 import { runTool, toolDefinitions, type ToolContext } from "./tools";
 
 // Replace the real tool implementations (database and embeddings) with stubs.
@@ -9,10 +10,12 @@ import { runTool, toolDefinitions, type ToolContext } from "./tools";
 // the model's arguments, and dispatching to the right tool. vi.mock is hoisted above the
 // imports, so tools.ts receives the stubs.
 vi.mock("../tools/searchKnowledgeBase", () => ({ searchKnowledgeBase: vi.fn() }));
+vi.mock("../tools/searchProducts", () => ({ searchProducts: vi.fn() }));
 vi.mock("../tools/getOrderStatus", () => ({ getOrderStatus: vi.fn() }));
 vi.mock("../tools/escalateToHuman", () => ({ escalateToHuman: vi.fn() }));
 
 const search = vi.mocked(searchKnowledgeBase);
+const products = vi.mocked(searchProducts);
 const orderStatus = vi.mocked(getOrderStatus);
 const escalate = vi.mocked(escalateToHuman);
 
@@ -66,6 +69,12 @@ describe("runTool: arguments the model gets wrong", () => {
     expect(search).toHaveBeenCalledWith("returns");
   });
 
+  it("rejects a product search whose price isn't a number", async () => {
+    const result = await runTool("search_products", '{"maxPrice": "50"}', ctx);
+    expect(result).toHaveProperty("error");
+    expect(products).not.toHaveBeenCalled();
+  });
+
   it("rejects a tool name that doesn't exist", async () => {
     const result = await runTool("issue_refund", '{"amount": 100}', ctx);
     expect(result).toEqual({ error: "Unknown tool: issue_refund" });
@@ -81,6 +90,32 @@ describe("runTool: valid calls", () => {
 
     expect(search).toHaveBeenCalledWith("return policy");
     expect(result).toEqual(found);
+  });
+
+  it("runs search_products with the filters", async () => {
+    const found = { total: 0, products: [] };
+    products.mockResolvedValue(found);
+
+    const result = await runTool("search_products", '{"category": "audio", "maxPrice": 60}', ctx);
+
+    expect(products).toHaveBeenCalledWith({ category: "audio", maxPrice: 60 });
+    expect(result).toEqual(found);
+  });
+
+  // Real arguments from gpt-oss:20b, which fills in every filter instead of leaving it out.
+  it.each([
+    ["no filters", "{}"],
+    ["null filters", '{"category": null, "maxPrice": null}'],
+    ["empty filters", '{"category": "", "maxPrice": 0}'],
+    ["a made-up category", '{"category": "All", "maxPrice": 0}'],
+  ])("searches all products when the model sends %s", async (_case, args) => {
+    await runTool("search_products", args, ctx);
+    expect(products).toHaveBeenCalledWith({ category: undefined, maxPrice: undefined });
+  });
+
+  it("understands a category in any case", async () => {
+    await runTool("search_products", '{"category": "Audio"}', ctx);
+    expect(products).toHaveBeenCalledWith({ category: "audio", maxPrice: undefined });
   });
 
   it("runs get_order_status with the order ID", async () => {

@@ -4,13 +4,14 @@ import { ToolChips } from "./ToolChips";
 
 describe("ToolChips", () => {
   it("shows a friendly label for each tool, with the real name in the tooltip", () => {
-    render(<ToolChips tools={["get_order_status", "search_knowledge_base"]} />);
+    render(<ToolChips tools={["get_order_status", "search_knowledge_base", "search_products"]} />);
 
     expect(screen.getByText("Looked up order")).toHaveAttribute("title", "Tool: get_order_status");
     expect(screen.getByText("Searched help center")).toHaveAttribute(
       "title",
       "Tool: search_knowledge_base",
     );
+    expect(screen.getByText("Searched products")).toHaveAttribute("title", "Tool: search_products");
   });
 
   it("shows a tool once even when the agent called it twice", () => {
