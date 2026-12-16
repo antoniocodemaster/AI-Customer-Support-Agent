@@ -10,6 +10,7 @@ import { BookIcon } from "../../icons/BookIcon";
 import { BoxIcon } from "../../icons/BoxIcon";
 import { ChatBubbleIcon } from "../../icons/ChatBubbleIcon";
 import { GridIcon } from "../../icons/GridIcon";
+import { TagIcon } from "../../icons/TagIcon";
 import { TicketIcon } from "../../icons/TicketIcon";
 
 const NAV = [
@@ -17,6 +18,7 @@ const NAV = [
   { to: "/admin/conversations", label: "Conversations", end: false, Icon: ChatBubbleIcon },
   { to: "/admin/tickets", label: "Tickets", end: false, Icon: TicketIcon },
   { to: "/admin/orders", label: "Orders", end: false, Icon: BoxIcon },
+  { to: "/admin/products", label: "Products", end: false, Icon: TagIcon },
   { to: "/admin/knowledge", label: "Knowledge", end: false, Icon: BookIcon },
 ];
 

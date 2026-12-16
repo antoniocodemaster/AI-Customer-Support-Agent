@@ -11,10 +11,12 @@ import { useStorefrontStore } from "../../store/storefrontStore";
 // The fictional Acme Gadgets storefront, with the support agent embedded as a chat widget.
 export const LandingPage = () => {
   const loadPolicy = useStorefrontStore((s) => s.loadPolicy);
+  const loadProducts = useStorefrontStore((s) => s.loadProducts);
 
   useEffect(() => {
     void loadPolicy();
-  }, [loadPolicy]);
+    void loadProducts();
+  }, [loadPolicy, loadProducts]);
 
   return (
     <div className="min-h-screen bg-white">

@@ -1,6 +1,51 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
+
+// The store's products. There is no editor for them yet, so this is where they are changed:
+// seeding again updates the database. The sample orders below use the same names and prices.
+const products: Prisma.ProductCreateInput[] = [
+  {
+    id: "wireless-headphones",
+    name: "Wireless Headphones",
+    description: "Over-ear, noise cancelling, 30-hour battery.",
+    price: 89.99,
+    category: "audio",
+    imageUrl: "/images/products/wireless-headphones.svg",
+  },
+  {
+    id: "smart-watch",
+    name: "Smart Watch",
+    description: "Heart rate, sleep tracking and a week of battery.",
+    price: 199,
+    category: "wearables",
+    imageUrl: "/images/products/smart-watch.svg",
+  },
+  {
+    id: "bluetooth-speaker",
+    name: "Bluetooth Speaker",
+    description: "Pocket-sized, splash resistant, surprisingly loud.",
+    price: 59.99,
+    category: "audio",
+    imageUrl: "/images/products/bluetooth-speaker.svg",
+  },
+  {
+    id: "phone-case",
+    name: "Phone Case",
+    description: "Slim, grippy, drop tested.",
+    price: 20,
+    category: "accessories",
+    imageUrl: "/images/products/phone-case.svg",
+  },
+  {
+    id: "usb-c-cable",
+    name: "USB-C Cable",
+    description: "Braided, 2 m, fast charging. Buy two, lose one.",
+    price: 7.25,
+    category: "accessories",
+    imageUrl: "/images/products/usb-c-cable.svg",
+  },
+];
 
 const orders = [
   {
@@ -95,6 +140,11 @@ Human support is available Monday to Friday, 9 a.m. to 6 p.m. Eastern Time. Tick
 ];
 
 async function main() {
+  for (const product of products) {
+    await prisma.product.upsert({ where: { id: product.id }, update: product, create: product });
+  }
+  console.log(`Seeded ${products.length} products.`);
+
   for (const order of orders) {
     await prisma.order.upsert({ where: { id: order.id }, update: order, create: order });
   }

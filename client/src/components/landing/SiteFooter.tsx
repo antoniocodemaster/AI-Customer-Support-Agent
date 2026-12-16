@@ -1,13 +1,8 @@
 import { Link } from "react-router";
 import { StoreLogo } from "../shared/StoreLogo";
 import { useChatStore } from "../../store/chatStore";
-import {
-  CATEGORY_LABELS,
-  useStorefrontStore,
-  type ProductCategory,
-} from "../../store/storefrontStore";
-
-const CATEGORIES: ProductCategory[] = ["audio", "wearables", "accessories"];
+import { useStorefrontStore } from "../../store/storefrontStore";
+import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from "../../utils/productCategories";
 
 const linkClass = "text-white hover:text-indigo-300";
 
@@ -40,7 +35,7 @@ export const SiteFooter = () => {
                   All products
                 </a>
               </li>
-              {CATEGORIES.map((c) => (
+              {PRODUCT_CATEGORIES.map((c) => (
                 <li key={c}>
                   <a href="#products" onClick={() => setCategory(c)} className={linkClass}>
                     {CATEGORY_LABELS[c]}

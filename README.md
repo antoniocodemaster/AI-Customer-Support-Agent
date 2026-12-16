@@ -27,7 +27,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
   <img src="docs/screenshots/storefront-chat-widget.webp" alt="Acme Gadgets storefront with illustrated product cards and the support chat open: the customer asks where order ORD-1001 is, and the agent replies that it has shipped with UPS, with a tracking link and a Looked up order chip showing it used the get_order_status tool" width="900">
 </p>
 
-**Company admin panel** (`/admin`). Staff can review conversations, work the ticket queue, and see the same orders and policy documents the agent reads.
+**Company admin panel** (`/admin`). Staff can review conversations, work the ticket queue, see the same orders and policy documents the agent reads, and browse the store's products.
 
 <p align="center">
   <img src="docs/screenshots/admin-orders.webp" alt="Admin panel with a dark sidebar, on the Orders page: four orders with customer, items, total, a colored status badge and tracking" width="900">
@@ -40,9 +40,9 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents live in PostgreSQL, where they are also stored as embedded chunks with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
 - **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
-- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page whose products and policies match the seeded orders and the starter help-center documents. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. Under it, quick-reply buttons offer common questions until the visitor sends a first message, and each reply shows the tools the agent used as labeled chips. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ that shows the same policy numbers the agent uses.
+- **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page that reads its products and policy numbers from the same database. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. Under it, quick-reply buttons offer common questions until the visitor sends a first message, and each reply shows the tools the agent used as labeled chips. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ that shows the same policy numbers the agent uses.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts. With OpenAI, every model call is also capped by `LLM_MAX_OUTPUT_TOKENS`, and if the project's monthly budget runs out, visitors see a friendly message instead of an error.
-- **Company admin panel.** Staff can review every conversation transcript, see orders, and work the queue of escalated tickets, marking them resolved when a human has followed up.
+- **Company admin panel.** Staff can review every conversation transcript, see orders and products, and work the queue of escalated tickets, marking them resolved when a human has followed up.
 - **Editable knowledge base.** The policies the agent answers from live in Postgres. Anyone can read them on the admin panel's Knowledge page, and admin accounts can edit them. Saving embeds the new text first, then replaces the document and its search index in one transaction, so the agent answers from the new version right away, and a failed save leaves the old one in place.
 - **One source for policy numbers.** Facts like the return window, shipping prices and warranty length are stored once. The store page reads them from the API, and the agent's documents refer to them with placeholders such as `{{returnWindowDays}}`. An admin changes 30 days to 10 in one form, and the page and the agent change together.
 - **Public, read-only admin with real auth.** Anyone can browse the admin panel. Changing anything (resolving or reopening a ticket) needs an account: a logged-out visitor who clicks an action gets a dialog to log in, create an account or reset their password, and the action runs once they're in. The server enforces it, not just the UI: every admin route that isn't a read returns 401 without a valid session, and editing the knowledge base returns 403 unless the account has the `admin` role. New accounts never get that role: it is granted directly in the database. Sessions are stored in Postgres behind an httpOnly cookie, passwords are hashed with scrypt, and password reset links are emailed through [Resend](https://resend.com), work once and expire after 30 minutes.
@@ -75,7 +75,7 @@ flowchart LR
 | **API** | Chat, admin and auth endpoints (database sessions), request validation, conversation storage, error handling |
 | **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
 | **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
-| **Data** | Conversations, messages, orders, tickets, policy values, policy documents and their embeddings in one Postgres database |
+| **Data** | Conversations, messages, products, orders, tickets, policy values, policy documents and their embeddings in one Postgres database |
 
 ## How the agent works
 
@@ -122,7 +122,7 @@ The `Document` table (text) and the `StorePolicy` table (numbers) are the source
 | **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database. |
 | **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
 | **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
-| **Storefront content mirrors the agent's data** | The demo store's products and prices are the ones in the seeded orders, and its policy numbers come from the same database row as the agent's. Rules written as sentences, such as "opened headphones can only be returned if defective", are still fixed text on the page. If the values can't be loaded, the page leaves the numbers out instead of showing ones that may be wrong. |
+| **Storefront content comes from the database** | The store page and the admin panel read products and prices from the same `Product` table, and the policy numbers come from the same row as the agent's. Each product row also stores its image URL, which points to an SVG file served by the client, so adding a product needs no client code. Orders keep their own copy of product names and totals, so a price change never rewrites what a customer paid. Rules written as sentences, such as "opened headphones can only be returned if defective", are still fixed text on the page. If something can't be loaded, the page says so or leaves the numbers out, instead of showing ones that may be wrong. |
 | **Typed columns for policy values** | One row with real columns instead of a key/value table, so Postgres and TypeScript both check the types. The cost: a new fact needs a small migration. |
 | **Embed first, then one transaction** | Embedding is a slow network call that can fail, so it runs before anything is written. The new text or values and the chunks they affect are then saved together, so the agent never searches a half-updated policy. |
 | **Database sessions instead of JWT** | One server and one database, so JWT's main benefit (checking a token without a database) doesn't apply, and revoking a JWT early needs extra machinery. A session is a random token in an httpOnly cookie, and the database keeps only its SHA-256 hash. Logging out deletes the row, and a password reset deletes all of the user's sessions. A mobile app could send the same token in an `Authorization: Bearer` header. |
@@ -164,7 +164,7 @@ ollama pull nomic-embed-text
 docker compose up -d
 ```
 
-2. Set up the server (first time only): environment file, dependencies, migrations, sample orders and starter policy documents:
+2. Set up the server (first time only): environment file, dependencies, migrations, products, sample orders and starter policy documents:
 
 ```bash
 cd server && cp -n .env.example .env; npm install && npx prisma migrate dev && npx prisma db seed
@@ -197,7 +197,7 @@ cd client && npm install && npm run dev
 
 Each reply shows which tools the agent used.
 
-Then open the company admin panel at **http://localhost:5173/admin** (or click **Store admin** in the store's menu) to see the conversation, the ticket it opened, the orders, and the policy documents the agent searches. To resolve the ticket from the Tickets page, create an account in the dialog that opens.
+Then open the company admin panel at **http://localhost:5173/admin** (or click **Store admin** in the store's menu) to see the conversation, the ticket it opened, the orders, the products, and the policy documents the agent searches. To resolve the ticket from the Tickets page, create an account in the dialog that opens.
 
 To edit the policies on the **Knowledge** page, make your account an admin (with your own email), then reload the page:
 
@@ -237,6 +237,7 @@ The server tests also use [supertest](https://github.com/ladjs/supertest), which
 | **Auth API** | Sign-up, login, logout and password reset through the real routes: httpOnly cookies, only token hashes stored, the same answer for a wrong password and an unknown email, expired sessions, one-time and expiring reset links, all sessions ended by a reset, two simultaneous resets with one link, and the rate limits | Test database |
 | **Admin guard** | Reads are public. Every other method on any `/api/admin` path is refused without a session, including paths that don't exist yet | Test database |
 | **Knowledge base** | Anyone can read the documents and only admins can edit them. A save replaces the text and its chunks together, a failed embedding leaves both unchanged, and nobody can sign up as an admin. Changing a policy value updates the public API and every document that uses it, or nothing at all, also when a document is saved at the same moment | Test database |
+| **Products API** | Anyone can list the products, in a fixed order and with exact prices | Test database |
 
 The database tests empty their tables before each test, so they use their own database, `support_agent_test`, in the same Postgres container. Its settings are in `server/.env.test`, and the tests refuse to run against a database whose name doesn't end in `_test`. Create it once, with Postgres running:
 
@@ -265,8 +266,8 @@ The client tests run in [jsdom](https://github.com/jsdom/jsdom), a simulated bro
 | **Fetch helper and stores** | The shared `request` helper's errors and JSON handling. The chat store: sending messages, errors, restoring a saved conversation, the message limit. The auth store: login, sign-up, logout and password reset. The admin store: loading states, the ticket filter, and an admin action that runs after logging in, including when the session expired on the server |
 | **Chat components** | Sending a message (Enter and the button, Shift+Enter for a new line, no blank messages, no second message while the assistant answers), the starter questions, the tool and ticket chips under a reply, and when the chat widget opens by itself (after 5 seconds on a wide screen, never on a phone or after the visitor closed it) |
 | **Model replies** | Markdown from the model is rendered safely: HTML such as `<script>` or `<img onerror>` doesn't become elements, `javascript:` links lose their target, and links open in a new tab with `noopener` |
-| **Admin** | A logged-out visitor resolves a ticket by logging in through the dialog, without a second click. Wrong passwords, closing the dialog, sign-up and forgot password. The password reset page with a valid, expired or missing link. The Knowledge page: no edit buttons for visitors and non-admins, and a draft that survives a failed save or an expired session, and changing a policy value |
-| **Store page** | The hero, the policy strip and the FAQ show the policy values from the API, and leave the numbers out when it can't be reached |
+| **Admin** | A logged-out visitor resolves a ticket by logging in through the dialog, without a second click. Wrong passwords, closing the dialog, sign-up and forgot password. The password reset page with a valid, expired or missing link. The Knowledge page: no edit buttons for visitors and non-admins, and a draft that survives a failed save or an expired session, and changing a policy value. The Products page lists what the store sells, with nothing to edit |
+| **Store page** | The hero, the policy strip and the FAQ show the policy values from the API, and leave the numbers out when it can't be reached. The product grid shows the products from the API, filters them by category, and says so when they can't be loaded |
 
 From `client/`:
 
@@ -332,7 +333,7 @@ flowchart LR
 - **PostgreSQL + pgvector in Docker:** the same `docker-compose.yml` as in local development. Schema changes are applied with `prisma migrate deploy`.
 - **Auth settings:** `APP_URL=https://ai-support-agent.antonioflores.me`, so reset links point at the live site and the session cookie is HTTPS-only, plus a Resend API key used only by this app.
 - **Cost and abuse controls:** a hard monthly spend limit on the OpenAI project, a cap on output tokens per model call, and 20 messages per visitor IP a day. Express trusts the proxy on the same machine, so the limit counts the real visitor IP behind Caddy.
-- **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, `prisma generate`, build the client, `pm2 restart`. New environment variables go into the server's `server/.env` before the restart. A new database, or one from before documents moved into Postgres, also needs `prisma db seed` and `npm run ingest` once after the migration: until then the agent can't answer policy questions.
+- **Deploys are manual for now:** `git pull`, `npm ci`, `prisma migrate deploy`, `prisma generate`, build the client, `pm2 restart`. New environment variables go into the server's `server/.env` before the restart. A new database, or one from before documents moved into Postgres, also needs `prisma db seed` and `npm run ingest` once after the migration: until then the agent can't answer policy questions. A database from before products moved into Postgres needs `prisma db seed` once too, or the store page has no products to show.
 
 ## Project structure
 
@@ -378,6 +379,8 @@ flowchart LR
 - [ ] Per-customer order access in the chat
 - [x] Knowledge base in the database: public to read, edited by admins in the admin panel, re-embedded on save
 - [x] Policy numbers stored once, shared by the store page and the agent's documents
+- [x] Products in the database, shown on the store page and in the admin panel
+- [ ] A product search tool, so the agent can answer questions about products and prices
 - [ ] More roles: separate demo accounts from real staff for tickets too (only the knowledge base is admin-only today)
 - [ ] Human agents replying to customers from the admin panel
 - [x] Deploy the public demo on a small server, using the OpenAI API

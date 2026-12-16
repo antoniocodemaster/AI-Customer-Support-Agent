@@ -23,7 +23,7 @@ Portfolio project: an AI customer support agent (React storefront with an embedd
 - `server/src/tools/`: tool implementations (knowledge-base search, order status, escalation)
 - `server/src/llm/client.ts`: OpenAI-compatible client and embeddings, configured only from env
 - `server/src/knowledge/`: `documents.ts` saves knowledge documents and policy values together with the embedded chunks; `storePolicy.ts` validates the values and fills the documents' placeholders. The `Document` and `StorePolicy` tables are the source of truth
-- `server/prisma/seed.ts`: all seed data (sample orders and starter policy documents). A document is only added when it's missing
+- `server/prisma/seed.ts`: all seed data (products, sample orders and starter policy documents). Products and orders are overwritten on every seed; a document is only added when it's missing
 - `client/src/pages/landing/` + `client/src/components/landing/`: the demo *Acme Gadgets* storefront (`/`) that hosts the chat widget (`components/chat/ChatWidget.tsx`). The full-page chat is at `/chat`
 - `client/src/store/`: Zustand stores (`chatStore.ts` for the customer chat, `adminStore.ts` for the admin panel, `authStore.ts` for login and the auth dialog)
 - `client/src/pages/admin/` + `client/src/components/admin/` + `server/src/routes/admin.ts`: company admin panel (`/admin`) and its API (`/api/admin`). Reads are public; every non-GET admin route needs a session, and editing documents needs the `admin` role (`requireAdmin`)
@@ -64,7 +64,8 @@ cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5432/support_
 - Test files run one at a time (`fileParallelism: false`) because they share the test database. Rate limiters count in memory per test file: route tests replace `express-rate-limit` with a pass-through, and only `rateLimit.test.ts` checks the real limits.
 
 - Policy numbers (return window, fees, delivery times, warranty) live in the single `StorePolicy` row. Never hardcode one on the store page or in a document: the page reads `GET /api/store-policy`, and documents use placeholders like `{{returnWindowDays}}`. A new value needs a migration plus `storePolicy.ts` on the server, and `api/storePolicy.ts`, `utils/policyFields.ts` and `StorePolicyForm.tsx` on the client.
-- Other storefront copy must still match the data the agent reads: product names and prices in `ProductGrid.tsx` match the orders in `server/prisma/seed.ts`, and the rules written as sentences in `PolicyStrip.tsx`, `FaqSection.tsx` and `SiteFooter.tsx` match the documents. Change them together.
+- Products live in the `Product` table, and `GET /api/products` feeds both the store page and the admin Products page. Never hardcode a product or a price in the client. There is no editor: change them in `server/prisma/seed.ts` and seed again (a product removed from the file stays in the database), and keep the sample orders there on the same names and prices. Each product's `imageUrl` points to a file in `client/public/images/products/` (or a full URL), so a new product needs an image but no client code. The hero (`HeroProductArt.tsx`) uses three of those files by path.
+- Other storefront copy must still match the data the agent reads: the rules written as sentences in `PolicyStrip.tsx`, `FaqSection.tsx` and `SiteFooter.tsx` match the documents. Change them together.
 - Editing a document in `seed.ts` doesn't change a database that already has it: edit it in the admin panel. Never write to `Document.content`, `StorePolicy` or `DocumentChunk` directly; use `saveDocument` and `savePolicyValues`, or the search index goes stale.
 - No route grants the `admin` role, on purpose: anyone can sign up, and sign-up doesn't verify the email address. Promote an account in the database.
 
