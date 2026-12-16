@@ -13,7 +13,7 @@
 ![OpenAI API](https://img.shields.io/badge/OpenAI%20API-412991)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-A customer browses a demo storefront for a fictional electronics store, *Acme Gadgets*, and opens the support chat from a bubble in the corner, the way it works on a real shop. The agent decides on its own when to **search the help center**, **look up an order in the database**, or **hand the conversation to a human**, and answers only from what those tools return.
+A customer browses a demo storefront for a fictional electronics store, *Acme Gadgets*, and opens the support chat from a bubble in the corner, the way it works on a real shop. The agent decides on its own when to **search the help center**, **search the products**, **look up an order in the database**, or **hand the conversation to a human**, and answers only from what those tools return.
 
 The agent loop is written from scratch rather than taken from an agent framework, so every step (prompting, tool calling, validation, limits) is visible in the code.
 
@@ -39,7 +39,7 @@ Try it live at **[ai-support-agent.antonioflores.me](https://ai-support-agent.an
 
 - **Custom agent harness.** A hand-written tool-calling loop with a cap on tool rounds, schema-validated tool arguments, and error handling that returns tool failures to the model instead of crashing the request.
 - **RAG on Postgres.** Help-center documents live in PostgreSQL, where they are also stored as embedded chunks with **pgvector**. Questions are matched by meaning (cosine similarity), not by keywords.
-- **Real actions, not just chat.** The agent reads live order data and opens support tickets through typed backend functions.
+- **Real actions, not just chat.** The agent reads live product and order data and opens support tickets through typed backend functions.
 - **Chat widget on a demo storefront.** The agent opens from a floating chat bubble on a store page that reads its products and policy numbers from the same database. Every chat starts with a greeting that says what the assistant can help with. The greeting is fixed text in the client, so it appears instantly and costs no model call. Under it, quick-reply buttons offer common questions until the visitor sends a first message, and each reply shows the tools the agent used as labeled chips. On screens 640px and wider, the widget opens by itself after 5 seconds on every page load, unless the visitor already opened it on that page. The input doesn't take focus when the widget opens this way. The store page also has category filters on the product grid and an FAQ that shows the same policy numbers the agent uses.
 - **Usage limits for a public demo.** Each visitor IP can send 20 messages per 24 hours (configurable), and messages are capped at 1,000 characters. Over the limit, the chat shows a friendly "come back later" message. Counts are kept in memory, so they reset when the server restarts. With OpenAI, every model call is also capped by `LLM_MAX_OUTPUT_TOKENS`, and if the project's monthly budget runs out, visitors see a friendly message instead of an error.
 - **Company admin panel.** Staff can review every conversation transcript, see orders and products, and work the queue of escalated tickets, marking them resolved when a human has followed up.
@@ -63,7 +63,7 @@ flowchart LR
     Agent -- "chat + tool definitions" --> LLM["LLM: Ollama gpt-oss:20b<br/>or OpenAI gpt-4.1-mini"]
     Agent --> Tools["Tools"]
     Tools -- "embed query" --> EMB["Embeddings: Ollama nomic-embed-text<br/>or OpenAI text-embedding-3-small"]
-    Tools -- "vector search · orders · tickets" --> DB[("PostgreSQL<br/>+ pgvector")]
+    Tools -- "vector search · products · orders · tickets" --> DB[("PostgreSQL<br/>+ pgvector")]
     API -- "conversation history" --> DB
     Admin["Admin panel<br/>(/admin)"] -- "/api/admin" --> API
     API -- "embed edited documents" --> EMB
@@ -74,7 +74,7 @@ flowchart LR
 | **Client** | Demo storefront (`/`) with the chat as a floating widget; full-page chat (`/chat`); both with optimistic updates and persistence across reloads; company admin panel (`/admin`) |
 | **API** | Chat, admin and auth endpoints (database sessions), request validation, conversation storage, error handling |
 | **Agent harness** | Builds the context, runs the tool-calling loop, enforces limits |
-| **Tools** | `search_knowledge_base`, `get_order_status`, `escalate_to_human` |
+| **Tools** | `search_knowledge_base`, `search_products`, `get_order_status`, `escalate_to_human` |
 | **Data** | Conversations, messages, products, orders, tickets, policy values, policy documents and their embeddings in one Postgres database |
 
 ## How the agent works
@@ -119,8 +119,9 @@ The `Document` table (text) and the `StorePolicy` table (numbers) are the source
 | **OpenAI-compatible client** | One integration works with Ollama, OpenAI and other compatible providers. The provider is chosen by environment variables. |
 | **Local models via Ollama** | Free and private development. Ollama runs natively rather than in Docker so it can use the Apple Silicon GPU. |
 | **OpenAI for a hosted deployment** | A small server has no GPU for a 20B-parameter model. `gpt-4.1-mini` supports tool calling at a low price, and spending is bounded by a hard limit on the OpenAI project, a per-call output token cap and per-visitor message limits. |
-| **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database. |
+| **Schema validation on tool arguments (zod)** | Model output is untrusted input. Invalid arguments are rejected before they reach the database, and the placeholders models send for filters they don't need (`""`, `"all"`, `0`) count as no filter. |
 | **Bounded tool rounds** | Prevents runaway loops and unbounded latency when the model gets confused. |
+| **SQL filters for product search** | Products are structured data, and "under $50" needs an exact answer, so the tool filters by words, category and price in SQL instead of using embeddings. Results are always current, with nothing to re-index. Words miss what meaning would catch ("something for music"), so when none match, the tool returns the other products with a note and the model decides whether one fits. |
 | **Raw SQL for vector queries** | Prisma has no native `vector` type. The column is declared `Unsupported("vector(768)")` and queried with parameterized `$queryRaw`. |
 | **Storefront content comes from the database** | The store page and the admin panel read products and prices from the same `Product` table, and the policy numbers come from the same row as the agent's. Each product row also stores its image URL, which points to an SVG file served by the client, so adding a product needs no client code. Orders keep their own copy of product names and totals, so a price change never rewrites what a customer paid. Rules written as sentences, such as "opened headphones can only be returned if defective", are still fixed text on the page. If something can't be loaded, the page says so or leaves the numbers out, instead of showing ones that may be wrong. |
 | **Typed columns for policy values** | One row with real columns instead of a key/value table, so Postgres and TypeScript both check the types. The cost: a new fact needs a small migration. |
@@ -191,6 +192,7 @@ cd client && npm install && npm run dev
 ### Try it
 
 - "Where is my order ORD-1001?" → `get_order_status`
+- "What do you sell for under $50?" → `search_products`
 - "Can I return headphones I already opened?" → `search_knowledge_base`
 - "I want to talk to a person." → `escalate_to_human` (opens a ticket)
 - "Give me a lemon tart recipe" or "Count from 0 to 1,000" → declines: the agent only helps with the store
@@ -237,7 +239,7 @@ The server tests also use [supertest](https://github.com/ladjs/supertest), which
 | **Auth API** | Sign-up, login, logout and password reset through the real routes: httpOnly cookies, only token hashes stored, the same answer for a wrong password and an unknown email, expired sessions, one-time and expiring reset links, all sessions ended by a reset, two simultaneous resets with one link, and the rate limits | Test database |
 | **Admin guard** | Reads are public. Every other method on any `/api/admin` path is refused without a session, including paths that don't exist yet | Test database |
 | **Knowledge base** | Anyone can read the documents and only admins can edit them. A save replaces the text and its chunks together, a failed embedding leaves both unchanged, and nobody can sign up as an admin. Changing a policy value updates the public API and every document that uses it, or nothing at all, also when a document is saved at the same moment | Test database |
-| **Products API** | Anyone can list the products, in a fixed order and with exact prices | Test database |
+| **Products** | Anyone can list the products, in a fixed order and with exact prices. The agent's search by words, category and highest price, and what it returns when nothing matches | Test database |
 
 The database tests empty their tables before each test, so they use their own database, `support_agent_test`, in the same Postgres container. Its settings are in `server/.env.test`, and the tests refuse to run against a database whose name doesn't end in `_test`. Create it once, with Postgres running:
 
@@ -380,7 +382,7 @@ flowchart LR
 - [x] Knowledge base in the database: public to read, edited by admins in the admin panel, re-embedded on save
 - [x] Policy numbers stored once, shared by the store page and the agent's documents
 - [x] Products in the database, shown on the store page and in the admin panel
-- [ ] A product search tool, so the agent can answer questions about products and prices
+- [x] A product search tool, so the agent can answer questions about products and prices
 - [ ] More roles: separate demo accounts from real staff for tickets too (only the knowledge base is admin-only today)
 - [ ] Human agents replying to customers from the admin panel
 - [x] Deploy the public demo on a small server, using the OpenAI API

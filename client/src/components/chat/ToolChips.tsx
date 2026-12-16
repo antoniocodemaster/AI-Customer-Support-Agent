@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { BoxIcon } from "../../icons/BoxIcon";
 import { SearchIcon } from "../../icons/SearchIcon";
+import { TagIcon } from "../../icons/TagIcon";
 import { TicketIcon } from "../../icons/TicketIcon";
 
 // Friendly labels for the agent's tools (server/src/agent/tools.ts). The real tool name
@@ -8,6 +9,7 @@ import { TicketIcon } from "../../icons/TicketIcon";
 const TOOLS: Record<string, { label: string; Icon: ComponentType<{ className?: string }> }> = {
   get_order_status: { label: "Looked up order", Icon: BoxIcon },
   search_knowledge_base: { label: "Searched help center", Icon: SearchIcon },
+  search_products: { label: "Searched products", Icon: TagIcon },
   escalate_to_human: { label: "Opened a ticket", Icon: TicketIcon },
 };
 
