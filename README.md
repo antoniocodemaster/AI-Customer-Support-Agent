@@ -341,10 +341,11 @@ flowchart LR
 
 ```
 ├── client/                  React app: storefront with chat widget, full-page chat, admin panel
+│   ├── public/              Static files, including the product images (images/products/)
 │   └── src/
 │       ├── pages/           Route-level pages, by feature (landing/, chat/, admin/)
 │       ├── components/      Components, by feature (landing/, chat/, admin/, shared/)
-│       ├── store/           Zustand stores (chat, admin, auth)
+│       ├── store/           Zustand stores (storefront, chat, admin, auth)
 │       ├── api/             Typed API clients and the shared fetch helper
 │       ├── icons/           Hand-drawn SVG icons
 │       ├── utils/           Formatting helpers
